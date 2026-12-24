@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Paper and cardboard">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7eed9"/>
+      <stop offset="1" stop-color="#e2c99a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="68" cy="64" r="56" fill="#ffffff" opacity=".35"/>
+  <circle cx="336" cy="236" r="74" fill="#ffffff" opacity=".25"/>
+  <g transform="translate(96 56)">
+    <rect x="34" y="6" width="150" height="190" rx="8" fill="#fffdf7" stroke="#8a6a35" stroke-width="5" transform="rotate(-8 109 101)"/>
+    <rect x="70" y="32" width="150" height="190" rx="8" fill="#fffaf0" stroke="#8a6a35" stroke-width="5"/>
+    <path d="M96 78h98M96 104h98M96 130h72M96 156h86M96 182h60" stroke="#c9a96b" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(268 176)">
+    <path d="M0 34 38 8l38 26v56L38 116 0 90V34Z" fill="#c98f4e" stroke="#7a5125" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M0 34 38 60l38-26M38 60v56" fill="none" stroke="#7a5125" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>

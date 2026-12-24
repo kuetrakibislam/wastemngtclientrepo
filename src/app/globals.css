@@ -9,8 +9,14 @@
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-forest: var(--forest);
+  --color-forest-foreground: var(--forest-foreground);
+  --color-leaflight: var(--leaflight);
+  --color-earth: var(--earth);
+  --color-earth-foreground: var(--earth-foreground);
   --color-cream: var(--cream);
-  --color-peach: var(--peach);
+  --color-sand: var(--sand);
   --color-footer: var(--footer);
   --color-footer-foreground: var(--footer-foreground);
   --color-footer-muted: var(--footer-muted);
@@ -56,86 +62,109 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  /* PizzaHub brand palette */
-  --brand: oklch(0.545 0.205 28);
-  --brand-foreground: oklch(0.995 0.002 90);
-  --cream: oklch(0.994 0.006 78);
-  --peach: oklch(0.955 0.026 55);
-  /* The footer stays dark in both themes */
-  --footer: oklch(0.24 0.022 45);
-  --footer-foreground: oklch(0.97 0.007 80);
-  --footer-muted: oklch(0.82 0.012 75);
+  --radius: 0.75rem;
+
+  /* GreenLoop — leaf green, deep forest and warm earth */
+  --brand: oklch(0.5 0.135 152);
+  --brand-foreground: oklch(0.99 0.01 140);
+  --brand-soft: oklch(0.955 0.035 148);
+  --forest: oklch(0.275 0.055 158);
+  --forest-foreground: oklch(0.975 0.015 130);
+  --leaflight: oklch(0.86 0.11 142);
+  --earth: oklch(0.6 0.095 68);
+  --earth-foreground: oklch(0.99 0.01 80);
+  --cream: oklch(0.982 0.012 118);
+  --sand: oklch(0.955 0.024 88);
+
+  --background: oklch(0.988 0.008 125);
+  --foreground: oklch(0.235 0.03 156);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.235 0.03 156);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.235 0.03 156);
+  --primary: oklch(0.42 0.11 154);
+  --primary-foreground: oklch(0.99 0.008 140);
+  --secondary: oklch(0.95 0.022 140);
+  --secondary-foreground: oklch(0.3 0.05 156);
+  --muted: oklch(0.955 0.012 130);
+  --muted-foreground: oklch(0.47 0.03 150);
+  --accent: oklch(0.94 0.032 145);
+  --accent-foreground: oklch(0.29 0.06 156);
+  --destructive: oklch(0.56 0.2 27);
+  --border: oklch(0.9 0.018 140);
+  --input: oklch(0.88 0.02 140);
+  --ring: oklch(0.56 0.12 152);
+
+  --chart-1: oklch(0.55 0.14 152);
+  --chart-2: oklch(0.72 0.12 135);
+  --chart-3: oklch(0.66 0.1 70);
+  --chart-4: oklch(0.45 0.075 200);
+  --chart-5: oklch(0.8 0.09 100);
+
+  --sidebar: oklch(0.975 0.014 140);
+  --sidebar-foreground: oklch(0.25 0.035 156);
+  --sidebar-primary: oklch(0.42 0.11 154);
+  --sidebar-primary-foreground: oklch(0.99 0.008 140);
+  --sidebar-accent: oklch(0.93 0.035 145);
+  --sidebar-accent-foreground: oklch(0.29 0.06 156);
+  --sidebar-border: oklch(0.9 0.018 140);
+  --sidebar-ring: oklch(0.56 0.12 152);
+
+  /* Footer stays dark forest in both themes */
+  --footer: oklch(0.235 0.045 158);
+  --footer-foreground: oklch(0.97 0.015 130);
+  --footer-muted: oklch(0.8 0.03 145);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  /* PizzaHub brand palette */
-  --brand: oklch(0.62 0.2 27);
-  --brand-foreground: oklch(0.995 0.002 90);
-  --cream: oklch(0.19 0.012 45);
-  --peach: oklch(0.29 0.045 40);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --brand: oklch(0.66 0.14 150);
+  --brand-foreground: oklch(0.16 0.03 155);
+  --brand-soft: oklch(0.27 0.04 154);
+  --forest: oklch(0.2 0.035 158);
+  --forest-foreground: oklch(0.97 0.015 130);
+  --leaflight: oklch(0.78 0.12 142);
+  --earth: oklch(0.68 0.1 70);
+  --earth-foreground: oklch(0.17 0.02 70);
+  --cream: oklch(0.2 0.018 140);
+  --sand: oklch(0.26 0.025 85);
+
+  --background: oklch(0.17 0.02 156);
+  --foreground: oklch(0.96 0.012 130);
+  --card: oklch(0.215 0.025 156);
+  --card-foreground: oklch(0.96 0.012 130);
+  --popover: oklch(0.225 0.025 156);
+  --popover-foreground: oklch(0.96 0.012 130);
+  --primary: oklch(0.68 0.13 150);
+  --primary-foreground: oklch(0.16 0.03 155);
+  --secondary: oklch(0.27 0.03 154);
+  --secondary-foreground: oklch(0.95 0.015 130);
+  --muted: oklch(0.26 0.025 154);
+  --muted-foreground: oklch(0.75 0.025 140);
+  --accent: oklch(0.3 0.04 152);
+  --accent-foreground: oklch(0.96 0.015 130);
+  --destructive: oklch(0.68 0.19 24);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.62 0.11 150);
+
+  --chart-1: oklch(0.68 0.13 150);
+  --chart-2: oklch(0.78 0.12 135);
+  --chart-3: oklch(0.72 0.1 72);
+  --chart-4: oklch(0.62 0.08 200);
+  --chart-5: oklch(0.84 0.09 100);
+
+  --sidebar: oklch(0.2 0.025 156);
+  --sidebar-foreground: oklch(0.95 0.012 130);
+  --sidebar-primary: oklch(0.68 0.13 150);
+  --sidebar-primary-foreground: oklch(0.16 0.03 155);
+  --sidebar-accent: oklch(0.29 0.035 154);
+  --sidebar-accent-foreground: oklch(0.96 0.015 130);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.62 0.11 150);
+
+  --footer: oklch(0.14 0.02 156);
+  --footer-foreground: oklch(0.95 0.012 130);
+  --footer-muted: oklch(0.72 0.025 140);
 }
 
 @layer base {
@@ -146,6 +175,50 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply font-sans scroll-smooth;
+  }
+  ::selection {
+    background: var(--leaflight);
+    color: var(--forest);
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1.25rem;
+}
+
+/* Soft organic grid used behind hero sections */
+@utility bg-leaf-grid {
+  background-image:
+    radial-gradient(circle at 12% 18%, color-mix(in oklch, var(--leaflight), transparent 55%) 0, transparent 42%),
+    radial-gradient(circle at 86% 8%, color-mix(in oklch, var(--brand), transparent 78%) 0, transparent 38%),
+    radial-gradient(circle at 70% 92%, color-mix(in oklch, var(--earth), transparent 82%) 0, transparent 36%);
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@utility animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

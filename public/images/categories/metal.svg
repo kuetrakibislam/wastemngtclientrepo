@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Metal cans">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e7eaee"/>
+      <stop offset="1" stop-color="#b3bcc8"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset=".5" stop-color="#cfd6de"/>
+      <stop offset="1" stop-color="#aab4c0"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="74" cy="70" r="58" fill="#ffffff" opacity=".4"/>
+  <circle cx="330" cy="240" r="70" fill="#ffffff" opacity=".28"/>
+  <g transform="translate(96 68)">
+    <ellipse cx="64" cy="18" rx="58" ry="16" fill="#e3e8ee" stroke="#5b6674" stroke-width="5"/>
+    <path d="M6 18v136c0 9 26 18 58 18s58-9 58-18V18" fill="url(#steel)" stroke="#5b6674" stroke-width="5"/>
+    <ellipse cx="64" cy="18" rx="40" ry="9" fill="none" stroke="#9aa5b1" stroke-width="4"/>
+    <rect x="8" y="70" width="112" height="58" fill="#3f7d5c"/>
+    <path d="M36 90c8-8 20-10 30-6M62 84l4-10M62 84l-10-2" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 42c8-4 18-6 28-6" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <g transform="translate(232 132)">
+    <ellipse cx="44" cy="14" rx="40" ry="12" fill="#f1f5f9" stroke="#c2761f" stroke-width="5"/>
+    <path d="M4 14v84c0 8 18 14 40 14s40-6 40-14V14" fill="url(#steel)" stroke="#c2761f" stroke-width="5"/>
+    <rect x="6" y="46" width="76" height="34" fill="#d98a2b"/>
+  </g>
+</svg>

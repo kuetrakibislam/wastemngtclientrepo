@@ -1,155 +1,169 @@
-import { authClient } from "@/lib/auth-client"
+import {
+  ACCEPTED_IMAGE_TYPES,
+  MAX_IMAGE_SIZE_MB,
+} from "@/lib/constants"
+import type { ApiEnvelope } from "@/lib/types"
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:5000"
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000"
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
 
 export class ApiError extends Error {
   status: number
   code: string | null
+  errors: unknown
 
-  constructor(message: string, status: number, code: string | null = null) {
+  constructor(message: string, status: number, code: string | null = null, errors: unknown = null) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.code = code
+    this.errors = errors
   }
 }
 
+export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+  if (error instanceof Error && error.message) return error.message
+  return fallback
+}
+
 /**
- * Asks Better Auth for a short-lived JWT. The Express API verifies this token
- * against the JWKS endpoint, so no role or user id is ever trusted from here.
+ * Requests a short-lived JWT from Better Auth (same-origin Next.js route).
+ * The Express API verifies it through the public JWKS and reads the real
+ * role/active status from MongoDB, so nothing here is trusted by the API.
  */
 export async function getAuthToken(): Promise<string | null> {
   try {
-    const { data, error } = await authClient.token()
-
-    if (error || !data?.token) return null
-
-    return data.token
+    const response = await fetch(`${APP_URL}/api/auth/token`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    })
+    if (!response.ok) return null
+    const data = (await response.json().catch(() => null)) as { token?: unknown } | null
+    return typeof data?.token === "string" ? data.token : null
   } catch {
     return null
   }
 }
 
-type ApiFetchOptions = Omit<RequestInit, "headers"> & {
+type ApiFetchOptions = Omit<RequestInit, "headers" | "body"> & {
   headers?: HeadersInit
+  body?: unknown
+  /** Set to false for public endpoints that do not need a bearer token. */
+  auth?: boolean
 }
 
 /**
- * Uploads an image file to the Express server, which relays it to ImgBB using
- * a server-only API key. The file is validated by the server (MIME type and a
- * 5 MB limit) and the returned URL is what gets stored on the user document.
+ * Typed fetch wrapper for the Express API. Handles the consistent envelope
+ * `{ success, message, data }` and throws `ApiError` with the backend message.
  */
-export async function uploadImage(file: File): Promise<string> {
-  const form = new FormData()
-  form.append("image", file)
+export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  const { auth = true, body, headers, ...rest } = options
+  const finalHeaders = new Headers(headers)
+  let finalBody: BodyInit | undefined
 
-  let response: Response
-
-  try {
-    response = await fetch(`${API_BASE_URL}/api/upload/image`, {
-      method: "POST",
-      body: form,
-    })
-  } catch {
-    throw new ApiError(
-      "We couldn't reach the image service. Please try again.",
-      503,
-      "NETWORK_ERROR"
-    )
+  if (body instanceof FormData) {
+    finalBody = body
+  } else if (body !== undefined) {
+    finalHeaders.set("Content-Type", "application/json")
+    finalBody = JSON.stringify(body)
   }
 
-  const raw = await response.text()
-  let payload: unknown = null
-
-  if (raw) {
-    try {
-      payload = JSON.parse(raw)
-    } catch {
-      payload = null
-    }
-  }
-
-  const data =
-    payload && typeof payload === "object"
-      ? (payload as { message?: unknown; code?: unknown; url?: unknown })
-      : null
-
-  if (!response.ok || typeof data?.url !== "string") {
-    throw new ApiError(
-      typeof data?.message === "string"
-        ? data.message
-        : "The image could not be uploaded. Please try another file.",
-      response.status,
-      typeof data?.code === "string" ? data.code : null
-    )
-  }
-
-  return data.url
-}
-
-/**
- * Small fetch wrapper for protected Express endpoints. It attaches the Better
- * Auth JWT as a Bearer token and turns non-2xx responses into ApiError.
- */
-export async function apiFetch<T>(
-  path: string,
-  { headers, ...init }: ApiFetchOptions = {}
-): Promise<T> {
-  const token = await getAuthToken()
-
-  if (!token) {
-    throw new ApiError("Please sign in to continue.", 401, "UNAUTHENTICATED")
-  }
-
-  const requestHeaders = new Headers(headers)
-  requestHeaders.set("Authorization", `Bearer ${token}`)
-
-  if (init.body && !requestHeaders.has("Content-Type")) {
-    requestHeaders.set("Content-Type", "application/json")
+  if (auth) {
+    const token = await getAuthToken()
+    if (token) finalHeaders.set("Authorization", `Bearer ${token}`)
   }
 
   let response: Response
-
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers: requestHeaders,
+      ...rest,
+      headers: finalHeaders,
+      body: finalBody,
       cache: "no-store",
     })
   } catch {
     throw new ApiError(
-      "We couldn't reach the ordering service. Please try again.",
-      503,
+      "We couldn't reach the GreenLoop server. Make sure the API is running and try again.",
+      0,
       "NETWORK_ERROR"
     )
   }
 
   const raw = await response.text()
-  let payload: unknown = null
-
+  let payload: ApiEnvelope<T> | null = null
   if (raw) {
     try {
-      payload = JSON.parse(raw)
+      payload = JSON.parse(raw) as ApiEnvelope<T>
     } catch {
       payload = null
     }
   }
 
-  const errorPayload =
-    payload && typeof payload === "object"
-      ? (payload as { message?: unknown; code?: unknown })
-      : null
-
-  if (!response.ok) {
-    throw new ApiError(
-      typeof errorPayload?.message === "string"
-        ? errorPayload.message
-        : "Something went wrong. Please try again.",
-      response.status,
-      typeof errorPayload?.code === "string" ? errorPayload.code : null
-    )
+  if (!response.ok || !payload || payload.success !== true) {
+    const message =
+      payload && typeof payload.message === "string" && payload.message
+        ? payload.message
+        : response.status === 401
+          ? "Your session has expired. Please sign in again."
+          : response.status === 403
+            ? "You do not have permission to perform this action."
+            : `Request failed (${response.status})`
+    throw new ApiError(message, response.status, payload?.code ?? null, payload?.errors ?? null)
   }
 
-  return payload as T
+  return payload.data as T
+}
+
+/** Public (unauthenticated) GET against the Express API. */
+export function publicFetch<T>(path: string, options: Omit<ApiFetchOptions, "auth"> = {}) {
+  return apiFetch<T>(path, { ...options, auth: false })
+}
+
+export type UploadedImage = {
+  url: string
+  provider: string
+  width: number | null
+  height: number | null
+}
+
+/** Client-side guard mirroring the server's MIME type and 5 MB checks. */
+export function validateImageFile(file: File): string | null {
+  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+    return "Please choose a JPG, PNG, WEBP or GIF image."
+  }
+  if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
+    return `Image must be ${MAX_IMAGE_SIZE_MB} MB or smaller.`
+  }
+  return null
+}
+
+/**
+ * Uploads an image through the Express API (Cloudinary / ImgBB). The file is
+ * validated again by the server (MIME type + 5 MB) and only the secure URL is
+ * stored in the database.
+ */
+export async function uploadImage(file: File): Promise<UploadedImage> {
+  const validationError = validateImageFile(file)
+  if (validationError) throw new ApiError(validationError, 400, "INVALID_FILE")
+
+  const form = new FormData()
+  form.append("image", file)
+
+  return apiFetch<UploadedImage>("/api/upload/image", {
+    method: "POST",
+    body: form,
+  })
+}
+
+export function buildQuery(params: Record<string, string | number | boolean | null | undefined>) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "" || value === "ALL") continue
+    search.set(key, String(value))
+  }
+  const query = search.toString()
+  return query ? `?${query}` : ""
 }

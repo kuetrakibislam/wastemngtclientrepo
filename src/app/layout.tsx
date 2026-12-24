@@ -1,23 +1,34 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { themeInitScript } from "@/lib/theme";
-import { Toaster } from "@/components/ui/toast";
+import type { Metadata } from "next"
+import { Geist, Geist_Mono } from "next/font/google"
+import "./globals.css"
+import { Toaster } from "@/components/ui/toast"
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-});
+})
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
+})
 
 export const metadata: Metadata = {
-  title: "PizzaHub | Fresh pizza delivered",
-  description: "Order fresh, hot pizza and your favourite sides for delivery.",
-};
+  title: {
+    default: "GreenLoop | Smart Waste Collection & Recycling",
+    template: "%s | GreenLoop",
+  },
+  description:
+    "GreenLoop makes household and business recycling effortless: request a pickup, track collection, pay the verified final fee securely and follow every kilogram to its recycling center.",
+  applicationName: "GreenLoop",
+  keywords: [
+    "waste collection",
+    "recycling",
+    "smart waste management",
+    "GreenLoop",
+    "pickup request",
+  ],
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -25,12 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="min-h-full">
-        <Toaster timeout={4000}>{children}</Toaster>
+      <body className="flex min-h-full flex-col">
+        <Toaster timeout={4500}>{children}</Toaster>
       </body>
     </html>
-  );
+  )
 }

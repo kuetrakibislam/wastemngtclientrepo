@@ -1,366 +1,502 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
-  ChartColumnIcon,
-  ChevronLeftIcon,
-  ClipboardListIcon,
+  BellIcon,
+  CheckCheckIcon,
+  ChevronRightIcon,
+  InboxIcon,
   LogOutIcon,
   MenuIcon,
-  PizzaIcon,
-  PlusIcon,
-  ReceiptTextIcon,
-  SparklesIcon,
-  StoreIcon,
-  UserCheckIcon,
-  UserRoundIcon,
-  UsersIcon,
-  WalletIcon,
+  ShieldAlertIcon,
 } from "lucide-react"
-import { cn } from "cn"
 
-import { PizzaMark } from "@/components/layout/pizza-mark"
-import { ThemeMenu } from "@/components/layout/theme-menu"
+import { Logo } from "@/components/brand/logo"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
+import { toast } from "@/components/ui/toast"
+import { useCurrentUser } from "@/hooks/use-current-user"
+import { ApiError, apiFetch, errorMessage } from "@/lib/api"
 import { signOut } from "@/lib/auth-client"
+import type { Role } from "@/lib/constants"
+import { formatRelative, initials } from "@/lib/format"
+import type { NotificationRecord, Pagination } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
-import { useDashboard, type DashboardUser } from "./dashboard-context"
-import {
-  dashboardNav,
-  roleLabels,
-  sectionCopy,
-  type DashboardRole,
-  type DashboardSection,
-} from "./nav"
-
-const sectionIcons: Record<DashboardSection, typeof ChartColumnIcon> = {
-  overview: ChartColumnIcon,
-  "my-orders": ReceiptTextIcon,
-  "profile-settings": UserRoundIcon,
-  "my-menu-items": PizzaIcon,
-  "add-menu-item": PlusIcon,
-  "customer-orders": ClipboardListIcon,
-  premium: SparklesIcon,
-  "manage-users": UsersIcon,
-  "manage-vendors": StoreIcon,
-  "manage-customers": UserCheckIcon,
-  "manage-menu-items": PizzaIcon,
-  "manage-orders": ClipboardListIcon,
-  transactions: WalletIcon,
+export type NavItem = {
+  href: string
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+  exact?: boolean
 }
 
-function initials(name: string) {
-  const value = name.trim()
-  if (!value) return "PH"
-  return value
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
+const ROLE_META: Record<Role, { label: string; description: string }> = {
+  CUSTOMER: { label: "Customer", description: "Manage your pickups, payments and recycling." },
+  OPERATOR: { label: "Operator", description: "Collect, weigh, confirm fees and record recycling." },
+  ADMIN: { label: "Admin", description: "Run the catalog, team, requests and analytics." },
 }
 
-function SidebarPanel({
+function SidebarContent({
   role,
-  active,
-  collapsed,
-  onSelect,
-  onToggle,
+  nav,
+  pathname,
+  onNavigate,
   user,
-  onSignOut,
   signingOut,
+  onSignOut,
 }: {
-  role: DashboardRole
-  active: DashboardSection
-  collapsed: boolean
-  onSelect: (section: DashboardSection) => void
-  onToggle?: () => void
-  user: DashboardUser
-  onSignOut: () => void
+  role: Role
+  nav: NavItem[]
+  pathname: string
+  onNavigate?: () => void
+  user: { name: string | null; email: string | null; image: string | null } | null
   signingOut: boolean
+  onSignOut: () => void
 }) {
-  return (
-    <div className="flex h-full min-h-0 flex-col px-3 py-4">
-      <div
-        className={cn(
-          "flex items-center gap-2 px-1",
-          collapsed ? "justify-center" : "justify-between"
-        )}
-      >
-        <Link
-          href="/"
-          aria-label="PizzaHub home"
-          className="flex items-center gap-2"
-        >
-          <PizzaMark className="size-8 shrink-0" />
-          {!collapsed ? (
-            <span className="text-lg font-extrabold tracking-tight text-white">
-              PizzaHub
-            </span>
-          ) : null}
-        </Link>
+  const home = nav[0]?.href ?? "/"
 
-        {onToggle ? (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <ChevronLeftIcon
-              className={cn("size-4 transition-transform", collapsed && "rotate-180")}
-            />
-          </button>
-        ) : null}
+  function isActive(item: NavItem) {
+    if (item.exact) return pathname === item.href
+    return pathname === item.href || pathname.startsWith(`${item.href}/`)
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex h-16 items-center border-b border-sidebar-border px-5">
+        <Logo href={home} />
       </div>
 
-      <nav
-        aria-label="Dashboard sections"
-        className="mt-6 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
-      >
-        {dashboardNav[role].map((item) => {
-          const isActive = item.value === active
-          const Icon = sectionIcons[item.value]
+      <div className="px-4 pt-5 pb-2">
+        <div className="rounded-2xl bg-brand-soft p-3.5">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <ShieldAlertIcon className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm leading-tight font-semibold text-forest">{ROLE_META[role].label} workspace</p>
+              <p className="text-[0.7rem] leading-tight text-muted-foreground">{ROLE_META[role].description}</p>
+            </div>
+          </div>
+        </div>
+      </div>
 
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label="Dashboard navigation">
+        {nav.map((item) => {
+          const active = isActive(item)
           return (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => onSelect(item.value)}
-              aria-current={isActive ? "page" : undefined}
-              title={collapsed ? item.label : undefined}
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                collapsed && "justify-center px-0",
-                isActive
-                  ? "bg-brand font-semibold text-brand-foreground shadow-sm"
-                  : "font-medium text-[#d8ccc4] hover:bg-white/10 hover:text-white"
+                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                active
+                  ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              {!collapsed ? <span className="truncate">{item.label}</span> : null}
-            </button>
+              <item.icon className={cn("size-4.5 shrink-0", active ? "" : "text-muted-foreground group-hover:text-primary")} />
+              <span className="flex-1">{item.label}</span>
+              {active && <ChevronRightIcon className="size-4 opacity-80" />}
+            </Link>
           )
         })}
       </nav>
 
-      <div
-        className={cn(
-          "mt-3 border-t border-white/10 pt-3",
-          collapsed ? "flex flex-col items-center gap-2" : "space-y-2"
-        )}
-      >
-        {collapsed ? (
-          <Avatar size="sm" className="ring-2 ring-white/20">
-            {user.image ? <AvatarImage src={user.image} alt={user.name} /> : null}
-            <AvatarFallback className="bg-brand text-[0.65rem] font-bold text-white">
-              {initials(user.name)}
+      <div className="border-t border-sidebar-border p-3">
+        <div className="flex items-center gap-3 rounded-xl p-2">
+          <Avatar className="size-9 border border-border">
+            {user?.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
+            <AvatarFallback className="bg-brand-soft text-xs font-semibold text-primary">
+              {initials(user?.name)}
             </AvatarFallback>
           </Avatar>
-        ) : (
-          <div className="flex items-center gap-2.5 rounded-lg bg-white/5 px-2.5 py-2">
-            <Avatar size="sm" className="ring-1 ring-white/20">
-              {user.image ? <AvatarImage src={user.image} alt={user.name} /> : null}
-              <AvatarFallback className="bg-brand text-[0.65rem] font-bold text-white">
-                {initials(user.name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">
-                {user.name}
-              </p>
-              <p className="truncate text-[0.68rem] text-[#b9a89d]">
-                {user.email}
-              </p>
-            </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{user?.name ?? "GreenLoop user"}</p>
+            <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
           </div>
-        )}
-
-        <button
-          type="button"
-          onClick={onSignOut}
-          disabled={signingOut}
-          title="Sign out"
-          className={cn(
-            "flex items-center gap-2 rounded-lg text-sm font-medium text-[#d8ccc4] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-60",
-            collapsed ? "size-9 justify-center" : "w-full px-3 py-2"
-          )}
-        >
-          {signingOut ? <Spinner /> : <LogOutIcon className="size-4" />}
-          {!collapsed ? "Sign out" : null}
-        </button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onSignOut}
+            disabled={signingOut}
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOutIcon />
+          </Button>
+        </div>
       </div>
     </div>
   )
 }
 
-export function DashboardShell({ children }: { children: ReactNode }) {
-  const { role, user, active, setActive } = useDashboard()
+function NotificationsBell({ role }: { role: Role }) {
   const router = useRouter()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
-  const [signingOut, setSigningOut] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [items, setItems] = useState<NotificationRecord[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const copy = sectionCopy[active]
+  const detailBase =
+    role === "ADMIN" ? "/admin/requests" : role === "OPERATOR" ? "/operator/requests" : "/dashboard/requests"
 
-  function selectSection(section: DashboardSection) {
-    setActive(section)
-    setMobileOpen(false)
-
-    const url = new URL(window.location.href)
-    if (section === "overview") {
-      url.searchParams.delete("section")
-    } else {
-      url.searchParams.set("section", section)
+  async function load(silent = false) {
+    if (!silent) setLoading(true)
+    setError(null)
+    try {
+      const data = await apiFetch<{ items: NotificationRecord[]; unreadCount: number; pagination: Pagination }>(
+        "/api/notifications?limit=8"
+      )
+      setItems(data.items)
+      setUnreadCount(data.unreadCount)
+      setLoaded(true)
+    } catch (err) {
+      if (!silent) setError(errorMessage(err, "Could not load notifications."))
+    } finally {
+      if (!silent) setLoading(false)
     }
-    window.history.replaceState(null, "", url)
   }
 
-  async function handleSignOut() {
-    if (signingOut) return
-    setSigningOut(true)
+  useEffect(() => {
+    void load(true)
+    const timer = window.setInterval(() => void load(true), 45_000)
+    return () => window.clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (open) void load(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  async function openNotification(notification: NotificationRecord) {
+    if (!notification.isRead) {
+      setItems((current) =>
+        current.map((item) => (item.id === notification.id ? { ...item, isRead: true } : item))
+      )
+      setUnreadCount((count) => Math.max(0, count - 1))
+      apiFetch(`/api/notifications/${notification.id}/read`, { method: "PATCH" }).catch(() => {})
+    }
+    setOpen(false)
+    if (notification.relatedRequestId) {
+      router.push(`${detailBase}/${notification.relatedRequestId}`)
+    }
+  }
+
+  async function markAllRead() {
     try {
-      await signOut()
-    } finally {
-      router.replace("/")
-      router.refresh()
+      await apiFetch("/api/notifications/read-all", { method: "PATCH" })
+      setItems((current) => current.map((item) => ({ ...item, isRead: true })))
+      setUnreadCount(0)
+    } catch (err) {
+      toast.add({ title: "Could not update notifications", description: errorMessage(err), type: "error" })
     }
   }
 
   return (
-    <div className="min-h-dvh bg-cream">
-      <div className="mx-auto flex w-full max-w-[1600px] items-stretch">
-        <aside
-          className={cn(
-            "sticky top-0 z-40 hidden h-dvh shrink-0 self-start bg-[#2f211a] shadow-[18px_0_40px_-32px_rgba(47,33,26,0.8)] transition-[width] duration-200 lg:block",
-            collapsed ? "w-[5.25rem]" : "w-64"
-          )}
-        >
-          <SidebarPanel
-            role={role}
-            active={active}
-            collapsed={collapsed}
-            onSelect={selectSection}
-            onToggle={() => setCollapsed((value) => !value)}
-            user={user}
-            onSignOut={handleSignOut}
-            signingOut={signingOut}
-          />
-        </aside>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`} />
+        }
+      >
+        <BellIcon />
+        {unreadCount > 0 && (
+          <span className="absolute top-1 right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-earth px-1 text-[0.6rem] font-bold text-earth-foreground">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(92vw,24rem)] gap-0 p-0">
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold">Notifications</p>
+            <p className="text-xs text-muted-foreground">
+              {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={markAllRead}
+            disabled={unreadCount === 0}
+            className="text-xs"
+          >
+            <CheckCheckIcon /> Mark all read
+          </Button>
+        </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-border/60 bg-cream/95 backdrop-blur">
-            <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-              <div className="flex min-w-0 items-center gap-2">
-                <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                  <SheetTrigger
-                    render={
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="rounded-full lg:hidden"
-                      />
-                    }
-                    aria-label="Open dashboard menu"
+        <div className="max-h-96 overflow-y-auto">
+          {loading ? (
+            <div className="space-y-3 p-4">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : error ? (
+            <div className="p-5 text-center">
+              <p className="text-sm text-destructive">{error}</p>
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>
+                Try again
+              </Button>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 p-8 text-center">
+              <span className="inline-flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <InboxIcon className="size-5" />
+              </span>
+              <p className="text-sm font-medium">No notifications yet</p>
+              <p className="text-xs text-muted-foreground">
+                Updates about your requests and payments will appear here.
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y">
+              {items.map((notification) => (
+                <li key={notification.id}>
+                  <button
+                    type="button"
+                    onClick={() => void openNotification(notification)}
+                    className={cn(
+                      "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/70",
+                      !notification.isRead && "bg-brand-soft/50"
+                    )}
                   >
-                    <MenuIcon className="size-5" />
-                  </SheetTrigger>
-
-                  <SheetContent
-                    side="left"
-                    className="w-[min(88vw,18rem)] gap-0 border-none bg-[#2f211a] p-0 text-[#e8ded7]"
-                  >
-                    <SheetHeader className="sr-only">
-                      <SheetTitle>Dashboard menu</SheetTitle>
-                      <SheetDescription>
-                        Choose which section of your dashboard to view.
-                      </SheetDescription>
-                    </SheetHeader>
-                    <SidebarPanel
-                      role={role}
-                      active={active}
-                      collapsed={false}
-                      onSelect={selectSection}
-                      user={user}
-                      onSignOut={handleSignOut}
-                      signingOut={signingOut}
+                    <span
+                      className={cn(
+                        "mt-1.5 size-2 shrink-0 rounded-full",
+                        notification.isRead ? "bg-border" : "bg-primary"
+                      )}
                     />
-                  </SheetContent>
-                </Sheet>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-sm font-medium">{notification.title}</span>
+                        <span className="shrink-0 text-[0.65rem] text-muted-foreground">
+                          {formatRelative(notification.createdAt)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted-foreground">
+                        {notification.message}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {loaded && items.length > 0 && (
+            <p className="border-t px-4 py-2 text-center text-[0.7rem] text-muted-foreground">
+              Showing the latest {items.length} notification{items.length === 1 ? "" : "s"}
+            </p>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
 
-                <div className="min-w-0">
-                  <p className="hidden text-[0.68rem] font-bold tracking-[0.2em] text-brand uppercase sm:block">
-                    {roleLabels[role]} dashboard
-                  </p>
-                  <h1 className="truncate text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
-                    {copy.title}
-                  </h1>
-                </div>
+export function DashboardShell({
+  role,
+  nav,
+  children,
+}: {
+  role: Role
+  nav: NavItem[]
+  children: React.ReactNode
+}) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { user, isPending } = useCurrentUser()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+
+  const hasAccess = !isPending && user !== null && user.role === role
+
+  useEffect(() => {
+    if (isPending) return
+    if (!user) {
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`)
+      return
+    }
+    if (user.role !== role) {
+      router.replace(`/access-denied?required=${role}&current=${user.role}`)
+    }
+  }, [isPending, user, role, pathname, router])
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    try {
+      await signOut()
+      toast.add({ title: "Signed out", description: "See you again soon.", type: "success" })
+      router.replace("/")
+      router.refresh()
+    } catch {
+      toast.add({ title: "Could not sign out", description: "Please try again.", type: "error" })
+      setSigningOut(false)
+    }
+  }
+
+  if (!hasAccess || !user) {
+    return (
+      <div className="min-h-screen bg-cream/40">
+        <div className="mx-auto flex max-w-6xl gap-6 p-6">
+          <div className="hidden w-64 shrink-0 space-y-3 lg:block">
+            <Skeleton className="h-10 w-36" />
+            <Skeleton className="h-20 w-full rounded-2xl" />
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Skeleton key={index} className="h-10 w-full rounded-xl" />
+            ))}
+          </div>
+          <div className="flex-1 space-y-5">
+            <Skeleton className="h-9 w-56" />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-28 w-full rounded-2xl" />
+              ))}
+            </div>
+            <Skeleton className="h-72 w-full rounded-2xl" />
+            {(isPending || !user) && (
+              <p className="text-center text-sm text-muted-foreground">Checking your session…</p>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const activeItem =
+    nav.find((item) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`))) ??
+    nav[0]
+
+  const sidebarUser = { name: user.name, email: user.email, image: user.image }
+
+  return (
+    <div className="min-h-screen bg-cream/40">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar lg:block">
+        <SidebarContent
+          role={role}
+          nav={nav}
+          pathname={pathname}
+          user={sidebarUser}
+          signingOut={signingOut}
+          onSignOut={handleSignOut}
+        />
+      </aside>
+
+      {/* Mobile sidebar */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="w-72 bg-sidebar p-0" showCloseButton={false}>
+          <SheetHeader className="sr-only">
+            <SheetTitle>Navigation</SheetTitle>
+            <SheetDescription>Dashboard navigation</SheetDescription>
+          </SheetHeader>
+          <SidebarContent
+            role={role}
+            nav={nav}
+            pathname={pathname}
+            onNavigate={() => setMobileOpen(false)}
+            user={sidebarUser}
+            signingOut={signingOut}
+            onSignOut={handleSignOut}
+          />
+        </SheetContent>
+      </Sheet>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-md">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <Button
+                variant="outline"
+                size="icon"
+                className="lg:hidden"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation"
+              >
+                <MenuIcon />
+              </Button>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold sm:text-base">
+                  {activeItem?.label ?? ROLE_META[role].label}
+                </p>
+                <p className="hidden truncate text-xs text-muted-foreground sm:block">
+                  {ROLE_META[role].description}
+                </p>
               </div>
+            </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                <ThemeMenu className="hidden sm:flex" />
-
-                <div className="hidden items-center gap-2 rounded-full border border-border/70 bg-background/60 py-1 pr-3 pl-1 md:flex">
-                  <Avatar size="sm">
-                    {user.image ? (
-                      <AvatarImage src={user.image} alt={user.name} />
-                    ) : null}
-                    <AvatarFallback className="bg-brand/10 text-[0.65rem] font-bold text-brand">
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
+              <Badge variant="outline" className="hidden rounded-full px-2.5 py-0.5 text-[0.68rem] font-semibold tracking-wide uppercase sm:inline-flex">
+                {ROLE_META[role].label}
+              </Badge>
+              <NotificationsBell role={role} />
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-label="Open account menu"
+                    />
+                  }
+                >
+                  <Avatar className="size-9 border border-border">
+                    {user.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
+                    <AvatarFallback className="bg-brand-soft text-xs font-semibold text-primary">
                       {initials(user.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="min-w-0 max-w-40">
-                    <p className="truncate text-xs font-semibold">{user.name}</p>
-                    <p className="truncate text-[0.65rem] text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </div>
-
-                <Badge
-                  variant="outline"
-                  className="h-7 rounded-full border-brand/30 bg-brand/5 px-2.5 text-xs font-semibold text-brand"
-                >
-                  {roleLabels[role]}
-                  {role === "vendor" && user.premium ? " · Premium" : ""}
-                </Badge>
-              </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel className="flex flex-col gap-0.5">
+                    <span className="truncate text-sm font-semibold text-foreground">{user.name ?? "GreenLoop user"}</span>
+                    <span className="truncate text-xs font-normal">{user.email}</span>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {role === "CUSTOMER" && (
+                    <DropdownMenuItem render={<Link href="/dashboard/profile" />}>
+                      Profile settings
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem render={<Link href="/" />}>Public website</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" disabled={signingOut} onClick={handleSignOut}>
+                    <LogOutIcon /> {signingOut ? "Signing out…" : "Sign out"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-          </header>
+          </div>
+        </header>
 
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="mx-auto w-full max-w-6xl">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-                    {copy.title}
-                  </h2>
-                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground sm:text-base">
-                    {copy.description}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 sm:hidden">
-                  <ThemeMenu />
-                </div>
-              </div>
-
-              {children}
-            </div>
-          </main>
-        </div>
+        <main className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
       </div>
     </div>
   )

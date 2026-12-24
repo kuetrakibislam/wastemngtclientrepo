@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Electronic waste">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3ecf7"/>
+      <stop offset="1" stop-color="#9fb6d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="70" cy="66" r="54" fill="#ffffff" opacity=".35"/>
+  <circle cx="336" cy="240" r="72" fill="#ffffff" opacity=".25"/>
+  <g transform="translate(108 70)">
+    <rect x="0" y="0" width="184" height="122" rx="12" fill="#1f3a52" stroke="#0f2236" stroke-width="5"/>
+    <rect x="14" y="14" width="156" height="86" rx="6" fill="#2f6f8f"/>
+    <path d="M40 72c18-26 40-32 66-18 10 6 20 6 34-4" fill="none" stroke="#9be7c4" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="40" cy="72" r="7" fill="#9be7c4"/>
+    <circle cx="140" cy="50" r="7" fill="#9be7c4"/>
+    <rect x="58" y="122" width="68" height="16" fill="#0f2236"/>
+    <rect x="34" y="138" width="116" height="12" rx="6" fill="#1f3a52"/>
+  </g>
+  <g transform="translate(244 106)">
+    <rect x="10" y="8" width="66" height="104" rx="12" fill="#f4f7fb" stroke="#1f3a52" stroke-width="5"/>
+    <rect x="20" y="22" width="46" height="62" rx="4" fill="#3f86a8"/>
+    <circle cx="43" cy="96" r="6" fill="#1f3a52"/>
+    <path d="M28 44h30M28 56h20" stroke="#d7f3e4" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="M78 196c10 14 26 22 44 24" fill="none" stroke="#1f3a52" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+  <rect x="56" y="220" width="118" height="16" rx="8" fill="#1f3a52" opacity=".75"/>
+</svg>

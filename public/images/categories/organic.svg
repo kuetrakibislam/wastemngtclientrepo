@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Organic waste and compost">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef4d8"/>
+      <stop offset="1" stop-color="#bcd68f"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="328" cy="62" r="54" fill="#ffffff" opacity=".35"/>
+  <circle cx="64" cy="244" r="68" fill="#7a4b2a" opacity=".12"/>
+  <g transform="translate(150 58)">
+    <path d="M50 14c22 0 42 14 42 38 0 28-22 42-42 42S8 80 8 52c0-24 20-38 42-38Z" fill="#9fbf4f" stroke="#4e6b1f" stroke-width="5"/>
+    <path d="M46 54c14-22 38-30 64-24-6 26-26 44-56 44-4 0-8-1-12-2" fill="#6fa33a" stroke="#3f6418" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M52 98c4 14 20 20 38 12" fill="none" stroke="#3f6418" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(96 196)">
+    <path d="M0 30c26-18 58-20 88-6 22-18 50-20 78-4-6 34-34 54-78 54S8 64 0 30Z" fill="#8a5a34" stroke="#5c381c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 60c10 6 22 8 34 6M96 62c12 0 24-4 34-12" stroke="#5c381c" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g transform="translate(268 178)">
+    <path d="M20 10c16 10 24 28 12 44-10 14-30 12-36-2-6-16 4-34 24-42Z" fill="#f0c24a" stroke="#a67c12" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M18 22c2 14 0 26-8 38" fill="none" stroke="#a67c12" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g fill="none" stroke="#4e6b1f" stroke-width="5" stroke-linecap="round" opacity=".6">
+    <path d="M78 104c8-14 20-24 34-30"/>
+    <path d="M90 84l16 2-6 12"/>
+  </g>
+</svg>
