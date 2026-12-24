@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage } from "@/lib/api"
 import type { Area } from "@/lib/types"
 
@@ -58,10 +59,18 @@ const areaSchema = z.object({
 type AreaValues = z.infer<typeof areaSchema>
 
 export default function AdminAreasPage() {
-  const [areas, setAreas] = useState<Area[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  const {
+    data: areasData,
+    loading,
+    error,
+    reload: refresh,
+    setData: setAreas,
+  } = useApiQuery<Area[]>(
+    "admin-areas",
+    () => apiFetch<{ areas: Area[] }>("/api/areas/all").then((data) => data.areas ?? []),
+    "Could not load service areas."
+  )
+  const areas = areasData ?? []
   const [search, setSearch] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Area | null>(null)
@@ -80,29 +89,6 @@ export default function AdminAreasPage() {
     resolver: zodResolver(areaSchema),
     defaultValues: { areaName: "", city: "", district: "", description: "", isActive: true },
   })
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<{ areas: Area[] }>("/api/areas/all")
-      .then((data) => {
-        if (!cancelled) setAreas(data.areas ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load service areas."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
-
-  function refresh() {
-    setReloadKey((key) => key + 1)
-  }
 
   function openCreate() {
     setEditing(null)
@@ -160,7 +146,7 @@ export default function AdminAreasPage() {
     setTogglingId(area.id)
     const previous = areas
     setAreas((current) =>
-      current.map((item) => (item.id === area.id ? { ...item, isActive: next } : item))
+      (current ?? []).map((item) => (item.id === area.id ? { ...item, isActive: next } : item))
     )
     try {
       await apiFetch(`/api/areas/${area.id}`, { method: "PATCH", body: { isActive: next } })

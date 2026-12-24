@@ -30,7 +30,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { apiFetch, buildQuery, errorMessage } from "@/lib/api"
+import { useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch, buildQuery } from "@/lib/api"
 import { formatCurrency, formatDate, formatWeight } from "@/lib/format"
 import { paymentStatusFilterItems, requestStatusFilterItems } from "@/lib/status"
 import type { CollectionRequest, Paginated } from "@/lib/types"
@@ -46,11 +47,28 @@ export function OperatorRequestsList() {
   const paymentParam = searchParams.get("paymentStatus") ?? "ALL"
   const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1)
 
-  const [searchInput, setSearchInput] = useState(qParam)
-  const [data, setData] = useState<Paginated<CollectionRequest> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  // Keep the draft keyed to the committed URL value so external URL changes
+  // (browser back/forward, Clear filters) are reflected without an effect.
+  const [searchDraft, setSearchDraft] = useState({ base: qParam, value: qParam })
+  const searchInput = searchDraft.base === qParam ? searchDraft.value : qParam
+  function setSearchInput(value: string) {
+    setSearchDraft({ base: qParam, value })
+  }
+
+  const { data, loading, error, reload } = useApiQuery<Paginated<CollectionRequest>>(
+    `operator-requests:${pageParam}:${qParam}:${statusParam}:${paymentParam}`,
+    () =>
+      apiFetch<Paginated<CollectionRequest>>(
+        `/api/requests/assigned${buildQuery({
+          page: pageParam,
+          limit: PAGE_SIZE,
+          q: qParam,
+          status: statusParam,
+          paymentStatus: paymentParam,
+        })}`
+      ),
+    "Could not load your assigned requests."
+  )
 
   function updateParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString())
@@ -71,37 +89,6 @@ export function OperatorRequestsList() {
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput])
-
-  useEffect(() => {
-    setSearchInput((current) => (current.trim() === qParam ? current : qParam))
-  }, [qParam])
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<Paginated<CollectionRequest>>(
-      `/api/requests/assigned${buildQuery({
-        page: pageParam,
-        limit: PAGE_SIZE,
-        q: qParam,
-        status: statusParam,
-        paymentStatus: paymentParam,
-      })}`
-    )
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load your assigned requests."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [pageParam, qParam, statusParam, paymentParam, reloadKey])
 
   const hasFilters = qParam !== "" || statusParam !== "ALL" || paymentParam !== "ALL"
 
@@ -195,7 +182,7 @@ export function OperatorRequestsList() {
         <ErrorState
           title="Assigned requests unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data && data.items.length === 0 ? (
         hasFilters ? (

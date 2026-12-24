@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   AlertTriangleIcon,
@@ -41,7 +40,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { apiFetch, errorMessage } from "@/lib/api"
+import { useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch } from "@/lib/api"
 import {
   formatCurrency,
   formatDate,
@@ -67,57 +67,27 @@ function DetailSkeleton() {
 }
 
 export function AdminRequestDetail({ id }: { id: string }) {
-  const [request, setRequest] = useState<CollectionRequest | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [refreshing, setRefreshing] = useState(false)
-
-  const [operators, setOperators] = useState<OperatorOption[]>([])
-  const [operatorsError, setOperatorsError] = useState<string | null>(null)
-  const [optionsKey, setOptionsKey] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    setError(null)
-    setLoading(true)
-    apiFetch<{ request: CollectionRequest }>(`/api/requests/${id}`)
-      .then((data) => {
-        if (!cancelled) setRequest(data.request)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load this collection request."))
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [id, reloadKey])
-
-  useEffect(() => {
-    let cancelled = false
-    setOperatorsError(null)
-    apiFetch<{ operators: OperatorOption[] }>("/api/operators/active")
-      .then((data) => {
-        if (!cancelled) setOperators(data.operators ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setOperatorsError(errorMessage(err, "Could not load active operators."))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [optionsKey])
-
-  function refresh() {
-    setRefreshing(true)
-    setReloadKey((key) => key + 1)
-  }
+  const { data: request, loading, error, reload, setData: setRequest } = useApiQuery<CollectionRequest>(
+    `admin-request:${id}`,
+    () =>
+      apiFetch<{ request: CollectionRequest }>(`/api/requests/${id}`).then(
+        (data) => data.request
+      ),
+    "Could not load this collection request."
+  )
+  const {
+    data: operatorsData,
+    error: operatorsError,
+    reload: reloadOptions,
+  } = useApiQuery<OperatorOption[]>(
+    "admin-operators-active",
+    () =>
+      apiFetch<{ operators: OperatorOption[] }>("/api/operators/active").then(
+        (data) => data.operators ?? []
+      ),
+    "Could not load active operators."
+  )
+  const operators = operatorsData ?? []
 
   function handleUpdated(updated: CollectionRequest) {
     setRequest(updated)
@@ -134,7 +104,7 @@ export function AdminRequestDetail({ id }: { id: string }) {
         <ErrorState
           title="Request unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
           action={
             <Button render={<Link href="/admin/requests" />} nativeButton={false} variant="outline">
               All requests
@@ -159,8 +129,8 @@ export function AdminRequestDetail({ id }: { id: string }) {
         <Button render={<Link href="/admin/requests" />} nativeButton={false} variant="ghost" size="sm">
           <ArrowLeftIcon /> Back to all requests
         </Button>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing || loading}>
-          {refreshing || loading ? <Spinner /> : <RefreshCwIcon />} Refresh
+        <Button variant="outline" size="sm" onClick={reload} disabled={loading}>
+          {loading ? <Spinner /> : <RefreshCwIcon />} Refresh
         </Button>
       </div>
 
@@ -637,11 +607,12 @@ export function AdminRequestDetail({ id }: { id: string }) {
         {/* Action sidebar */}
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
           <AdminRequestActions
+            key={`${request.id}:${request.operator?.id ?? "none"}:${request.requestStatus}`}
             request={request}
             operators={operators}
             operatorsError={operatorsError}
             onUpdated={handleUpdated}
-            onReloadOptions={() => setOptionsKey((key) => key + 1)}
+            onReloadOptions={reloadOptions}
           />
 
           {request.operator && (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import {
   AlertTriangleIcon,
@@ -48,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage } from "@/lib/api"
 import {
   formatCurrency,
@@ -74,42 +75,19 @@ function DetailSkeleton() {
 }
 
 export function OperatorRequestDetail({ id }: { id: string }) {
-  const [request, setRequest] = useState<CollectionRequest | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [refreshing, setRefreshing] = useState(false)
+  const { data: request, loading, error, reload: refresh, setData: setRequest } =
+    useApiQuery<CollectionRequest>(
+      `operator-request:${id}`,
+      () =>
+        apiFetch<{ request: CollectionRequest }>(`/api/requests/${id}`).then(
+          (data) => data.request
+        ),
+      "Could not load this assigned request."
+    )
   const [confirmFeeOpen, setConfirmFeeOpen] = useState(false)
   const [confirmingFee, setConfirmingFee] = useState(false)
   const [completeOpen, setCompleteOpen] = useState(false)
   const [completing, setCompleting] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    setError(null)
-    setLoading(true)
-    apiFetch<{ request: CollectionRequest }>(`/api/requests/${id}`)
-      .then((data) => {
-        if (!cancelled) setRequest(data.request)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load this assigned request."))
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [id, reloadKey])
-
-  function refresh() {
-    setRefreshing(true)
-    setReloadKey((key) => key + 1)
-  }
 
   function handleUpdated(updated: CollectionRequest) {
     setRequest(updated)
@@ -178,7 +156,7 @@ export function OperatorRequestDetail({ id }: { id: string }) {
         <ErrorState
           title="Request unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={refresh}
           action={
             <Button render={<Link href="/operator/requests" />} nativeButton={false} variant="outline">
               Assigned requests
@@ -206,8 +184,8 @@ export function OperatorRequestDetail({ id }: { id: string }) {
         <Button render={<Link href="/operator/requests" />} nativeButton={false} variant="ghost" size="sm">
           <ArrowLeftIcon /> Back to assigned requests
         </Button>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing || loading}>
-          {refreshing || loading ? <Spinner /> : <RefreshCwIcon />} Refresh
+        <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
+          {loading ? <Spinner /> : <RefreshCwIcon />} Refresh
         </Button>
       </div>
 
@@ -743,8 +721,8 @@ export function OperatorRequestDetail({ id }: { id: string }) {
                     to check for updates.
                   </p>
                 </div>
-                <Button variant="outline" className="w-full" onClick={refresh} disabled={refreshing}>
-                  {refreshing ? <Spinner /> : <RefreshCwIcon />} Check payment status
+                <Button variant="outline" className="w-full" onClick={refresh} disabled={loading}>
+                  {loading ? <Spinner /> : <RefreshCwIcon />} Check payment status
                 </Button>
               </CardContent>
             </Card>

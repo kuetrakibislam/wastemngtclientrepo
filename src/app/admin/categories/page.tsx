@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -33,7 +33,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -46,6 +45,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage } from "@/lib/api"
 import { formatCurrency } from "@/lib/format"
 import type { Category } from "@/lib/types"
@@ -61,7 +61,11 @@ const categorySchema = z.object({
     .string()
     .trim()
     .min(1, "A category image is required — upload one or paste an image URL")
-    .url("Image must be a valid URL"),
+    .max(2000, "Image URL is too long")
+    .refine(
+      (value) => value.startsWith("/") ? !value.startsWith("//") : /^https?:\/\//i.test(value),
+      "Image must be a valid URL or /path"
+    ),
   pricePerKg: z
     .number({ message: "Enter a price per kg" })
     .min(0, "Price cannot be negative")
@@ -89,10 +93,21 @@ function parseExamples(value: string) {
 }
 
 export default function AdminCategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  const {
+    data: categoriesData,
+    loading,
+    error,
+    reload: refresh,
+    setData: setCategories,
+  } = useApiQuery<Category[]>(
+    "admin-categories",
+    () =>
+      apiFetch<{ categories: Category[] }>("/api/categories/all").then(
+        (data) => data.categories ?? []
+      ),
+    "Could not load waste categories."
+  )
+  const categories = categoriesData ?? []
   const [search, setSearch] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
@@ -121,29 +136,6 @@ export default function AdminCategoriesPage() {
   })
 
   const watchedImage = useWatch({ control, name: "image" })
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<{ categories: Category[] }>("/api/categories/all")
-      .then((data) => {
-        if (!cancelled) setCategories(data.categories ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load waste categories."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
-
-  function refresh() {
-    setReloadKey((key) => key + 1)
-  }
 
   function openCreate() {
     setEditing(null)
@@ -220,7 +212,7 @@ export default function AdminCategoriesPage() {
     setTogglingId(category.id)
     const previous = categories
     setCategories((current) =>
-      current.map((item) => (item.id === category.id ? { ...item, isActive: next } : item))
+      (current ?? []).map((item) => (item.id === category.id ? { ...item, isActive: next } : item))
     )
     try {
       await apiFetch<{ category: Category }>(`/api/categories/${category.id}`, {

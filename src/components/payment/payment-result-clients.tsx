@@ -79,49 +79,49 @@ function ResultShell({
 export function PaymentSuccessClient() {
   const searchParams = useSearchParams()
   const sessionId = searchParams.get("session_id") ?? searchParams.get("sessionId") ?? ""
-  const startedRef = useRef(false)
-  const [state, setState] = useState<"verifying" | "verified" | "error">("verifying")
-  const [result, setResult] = useState<SuccessResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [errorCode, setErrorCode] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const requestKey = `${sessionId}:${attempt}`
+  const [outcome, setOutcome] = useState<{
+    key: string
+    result?: SuccessResponse
+    error?: string
+    errorCode?: string | null
+  } | null>(null)
 
   useEffect(() => {
-    if (startedRef.current && attempt === 0) return
-    if (!sessionId) {
-      setState("error")
-      setErrorCode("MISSING_SESSION")
-      setError("This page needs a checkout session reference from Stripe. Open your requests and check the payment status there.")
-      return
-    }
-    startedRef.current = true
+    if (!sessionId) return
     let cancelled = false
-    setState("verifying")
-    setError(null)
-    setErrorCode(null)
-
     apiFetch<SuccessResponse>("/api/payments/success", {
       method: "POST",
       body: { sessionId },
     })
       .then((data) => {
-        if (cancelled) return
-        setResult(data)
-        setState("verified")
+        if (!cancelled) setOutcome({ key: requestKey, result: data, errorCode: null })
       })
       .catch((err) => {
-        if (cancelled) return
-        setErrorCode(err instanceof ApiError ? err.code : null)
-        setError(errorMessage(err, "We could not verify this payment right now."))
-        setState("error")
+        if (!cancelled) {
+          setOutcome({
+            key: requestKey,
+            errorCode: err instanceof ApiError ? err.code : null,
+            error: errorMessage(err, "We could not verify this payment right now."),
+          })
+        }
       })
 
     return () => {
       cancelled = true
     }
-  }, [sessionId, attempt])
+  }, [sessionId, requestKey])
 
-  if (state === "verifying") {
+  const current = sessionId && outcome?.key === requestKey ? outcome : null
+  const verifying = Boolean(sessionId) && !current
+  const result = current?.result ?? null
+  const error = sessionId
+    ? (current?.error ?? null)
+    : "This page needs a checkout session reference from Stripe. Open your requests and check the payment status there."
+  const errorCode = sessionId ? (current?.errorCode ?? null) : "MISSING_SESSION"
+
+  if (verifying) {
     return (
       <ResultShell
         tone="pending"
@@ -136,7 +136,7 @@ export function PaymentSuccessClient() {
     )
   }
 
-  if (state === "error" || !result) {
+  if (!result) {
     return (
       <ResultShell
         tone="error"

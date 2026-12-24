@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   ArrowRightIcon,
@@ -32,37 +31,20 @@ import { PaymentStatusBadge, RequestStatusBadge } from "@/components/shared/stat
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { useCurrentUser } from "@/hooks/use-current-user"
-import { apiFetch, errorMessage } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import { formatCurrency, formatDate, formatWeight } from "@/lib/format"
 import { requestStatusMeta } from "@/lib/status"
 import type { OperatorDashboardData } from "@/lib/types"
 
 export default function OperatorDashboardPage() {
   const { user } = useCurrentUser()
-  const [data, setData] = useState<OperatorDashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<OperatorDashboardData>("/api/dashboard/operator")
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load your operator dashboard."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
+  const { data, loading, error, reload } = useApiQuery<OperatorDashboardData>(
+    "operator-dashboard",
+    () => apiFetch<OperatorDashboardData>("/api/dashboard/operator"),
+    "Could not load your operator dashboard."
+  )
 
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "there"
 
@@ -97,7 +79,7 @@ export default function OperatorDashboardPage() {
         <ErrorState
           title="Dashboard unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data ? (
         <>

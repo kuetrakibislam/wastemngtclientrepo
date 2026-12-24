@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -45,6 +45,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage, publicFetch } from "@/lib/api"
 import { TIME_SLOTS } from "@/lib/constants"
 import { formatCurrency, formatWeight, todayInputValue } from "@/lib/format"
@@ -109,35 +110,25 @@ export function RequestPickupForm() {
   const router = useRouter()
   const [step, setStep] = useState(0)
 
-  const [categories, setCategories] = useState<Category[]>([])
-  const [areas, setAreas] = useState<Area[]>([])
-  const [optionsLoading, setOptionsLoading] = useState(true)
-  const [optionsError, setOptionsError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    setOptionsLoading(true)
-    setOptionsError(null)
-    Promise.all([
-      publicFetch<{ categories: Category[] }>("/api/categories"),
-      publicFetch<{ areas: Area[] }>("/api/areas"),
-    ])
-      .then(([categoryData, areaData]) => {
-        if (cancelled) return
-        setCategories(categoryData.categories ?? [])
-        setAreas(areaData.areas ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setOptionsError(errorMessage(err, "Could not load categories and service areas."))
-      })
-      .finally(() => {
-        if (!cancelled) setOptionsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
+  const {
+    data: options,
+    loading: optionsLoading,
+    error: optionsError,
+    reload: reloadOptions,
+  } = useApiQuery<{ categories: Category[]; areas: Area[] }>(
+    "pickup-form-options",
+    () =>
+      Promise.all([
+        publicFetch<{ categories: Category[] }>("/api/categories"),
+        publicFetch<{ areas: Area[] }>("/api/areas"),
+      ]).then(([categoryData, areaData]) => ({
+        categories: categoryData.categories ?? [],
+        areas: areaData.areas ?? [],
+      })),
+    "Could not load categories and service areas."
+  )
+  const categories = options?.categories ?? []
+  const areas = options?.areas ?? []
 
   const {
     register,
@@ -298,7 +289,7 @@ export function RequestPickupForm() {
       <ErrorState
         title="Could not load the pickup form"
         message={optionsError}
-        onRetry={() => setReloadKey((key) => key + 1)}
+        onRetry={reloadOptions}
       />
     )
   }

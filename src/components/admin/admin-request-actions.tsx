@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -85,12 +85,6 @@ export function AdminRequestActions({
     resolver: zodResolver(rejectSchema),
     defaultValues: { reason: "" },
   })
-
-  // Reset selections when the assigned operator changes (e.g. after a successful action).
-  useEffect(() => {
-    setSelectedOperatorId("")
-    setReassignOperatorId("")
-  }, [request.id, request.operator?.id, request.requestStatus])
 
   const selectableOperators = operators.filter((operator) => operator.id !== request.operator?.id)
 

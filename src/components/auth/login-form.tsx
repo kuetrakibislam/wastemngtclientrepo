@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -126,6 +126,10 @@ export function LoginForm() {
     clearErrors("root")
   }
 
+  function submitForm(event: FormEvent<HTMLFormElement>) {
+    void handleSubmit(onSubmit)(event)
+  }
+
   return (
     <div className="space-y-7">
       <div className="space-y-2">
@@ -155,7 +159,7 @@ export function LoginForm() {
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={submitForm} noValidate>
         <FieldGroup>
           <Field data-invalid={Boolean(errors.email)}>
             <FieldLabel htmlFor="login-email">Email address</FieldLabel>

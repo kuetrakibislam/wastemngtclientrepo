@@ -62,6 +62,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, buildQuery, errorMessage } from "@/lib/api"
 import { formatWeight, initials } from "@/lib/format"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -101,16 +102,31 @@ type CreateValues = z.infer<typeof createSchema>
 type EditValues = z.infer<typeof editSchema>
 
 export default function AdminOperatorsPage() {
-  const [items, setItems] = useState<OperatorSummary[]>([])
-  const [pagination, setPagination] = useState<Paginated<OperatorSummary>["pagination"] | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
   const [status, setStatus] = useState("all")
   const [page, setPage] = useState(1)
+
+  const {
+    data,
+    loading,
+    error,
+    reload: refresh,
+    setData,
+  } = useApiQuery<Paginated<OperatorSummary>>(
+    `admin-operators:${page}:${search}:${status}`,
+    () =>
+      apiFetch<Paginated<OperatorSummary>>(
+        `/api/operators${buildQuery({ page, limit: PAGE_SIZE, search, status })}`
+      ),
+    "Could not load operators."
+  )
+  const items = data?.items ?? []
+  const pagination = data?.pagination ?? null
+
+  function setItems(updater: (current: OperatorSummary[]) => OperatorSummary[]) {
+    setData((current) => (current ? { ...current, items: updater(current.items) } : current))
+  }
 
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -138,33 +154,6 @@ export default function AdminOperatorsPage() {
     }, 400)
     return () => window.clearTimeout(timer)
   }, [searchInput])
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<Paginated<OperatorSummary>>(
-      `/api/operators${buildQuery({ page, limit: PAGE_SIZE, search, status })}`
-    )
-      .then((data) => {
-        if (cancelled) return
-        setItems(data.items ?? [])
-        setPagination(data.pagination)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load operators."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [page, search, status, reloadKey])
-
-  function refresh() {
-    setReloadKey((key) => key + 1)
-  }
 
   function openCreate() {
     createForm.reset({ name: "", email: "", phone: "", password: "" })
@@ -259,7 +248,7 @@ export default function AdminOperatorsPage() {
         type: "success",
       })
     } catch (err) {
-      setItems(previous)
+      setItems(() => previous)
       toast.add({
         title: "Could not update operator",
         description: errorMessage(err, "Please try again."),

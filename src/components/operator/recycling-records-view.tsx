@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
@@ -46,6 +46,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, buildQuery, errorMessage } from "@/lib/api"
 import { formatDateTime, formatWeight } from "@/lib/format"
 import type { Paginated, RecyclingRecord } from "@/lib/types"
@@ -67,14 +68,27 @@ export function RecyclingRecordsView() {
   const categoryIdParam = searchParams.get("categoryId") ?? ""
   const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1)
 
-  const [data, setData] = useState<Paginated<RecyclingRecord> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [dialogState, setDialogState] = useState<RecyclingDialogState>(null)
+  const { data, loading, error, reload: refresh } = useApiQuery<Paginated<RecyclingRecord>>(
+    `operator-recycling:${pageParam}:${statusParam}:${requestIdParam}`,
+    () =>
+      apiFetch<Paginated<RecyclingRecord>>(
+        `/api/recycling${buildQuery({
+          page: pageParam,
+          limit: PAGE_SIZE,
+          status: statusParam,
+          requestId: requestIdParam,
+        })}`
+      ),
+    "Could not load recycling records."
+  )
+  // Arriving from a request detail page with a category opens the create dialog pre-filled.
+  const [dialogState, setDialogState] = useState<RecyclingDialogState>(() =>
+    requestIdParam && categoryIdParam
+      ? { mode: "create", requestId: requestIdParam, categoryId: categoryIdParam }
+      : null
+  )
   const [processTarget, setProcessTarget] = useState<RecyclingRecord | null>(null)
   const [processing, setProcessing] = useState(false)
-  const autoOpenedRef = useRef(false)
 
   function updateParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString())
@@ -84,45 +98,6 @@ export function RecyclingRecordsView() {
     }
     const query = params.toString()
     router.replace(query ? `/operator/recycling?${query}` : "/operator/recycling", { scroll: false })
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<Paginated<RecyclingRecord>>(
-      `/api/recycling${buildQuery({
-        page: pageParam,
-        limit: PAGE_SIZE,
-        status: statusParam,
-        requestId: requestIdParam,
-      })}`
-    )
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load recycling records."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [pageParam, statusParam, requestIdParam, reloadKey])
-
-  // Arriving from a request detail page with a category opens the create dialog pre-filled.
-  useEffect(() => {
-    if (autoOpenedRef.current) return
-    if (requestIdParam && categoryIdParam) {
-      autoOpenedRef.current = true
-      setDialogState({ mode: "create", requestId: requestIdParam, categoryId: categoryIdParam })
-    }
-  }, [requestIdParam, categoryIdParam])
-
-  function refresh() {
-    setReloadKey((key) => key + 1)
   }
 
   function closeDialog(open: boolean) {

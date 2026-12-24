@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   ArrowRightIcon,
@@ -46,7 +45,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { apiFetch, errorMessage } from "@/lib/api"
+import { useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch } from "@/lib/api"
 import { formatCurrency, formatDate, formatNumber, formatWeight } from "@/lib/format"
 import { requestStatusMeta } from "@/lib/status"
 import type { AdminDashboardData } from "@/lib/types"
@@ -54,29 +54,11 @@ import type { AdminDashboardData } from "@/lib/types"
 const RECYCLED_COLORS = ["#1f6f50", "#b08968"]
 
 export default function AdminDashboardPage() {
-  const [data, setData] = useState<AdminDashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<AdminDashboardData>("/api/dashboard/admin")
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load the admin dashboard."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
+  const { data, loading, error, reload } = useApiQuery<AdminDashboardData>(
+    "admin-dashboard",
+    () => apiFetch<AdminDashboardData>("/api/dashboard/admin"),
+    "Could not load the admin dashboard."
+  )
 
   return (
     <div className="space-y-6">
@@ -110,7 +92,7 @@ export default function AdminDashboardPage() {
         <ErrorState
           title="Dashboard unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data ? (
         <>

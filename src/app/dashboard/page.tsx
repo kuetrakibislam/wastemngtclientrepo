@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   ArrowRightIcon,
@@ -30,37 +29,20 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { useCurrentUser } from "@/hooks/use-current-user"
-import { apiFetch, errorMessage } from "@/lib/api"
+import { apiFetch } from "@/lib/api"
 import { formatCurrency, formatWeight } from "@/lib/format"
 import { statusLabel } from "@/lib/status"
 import type { CustomerDashboardData } from "@/lib/types"
 
 export default function CustomerDashboardPage() {
   const { user } = useCurrentUser()
-  const [data, setData] = useState<CustomerDashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<CustomerDashboardData>("/api/dashboard/customer")
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load your dashboard."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
+  const { data, loading, error, reload } = useApiQuery<CustomerDashboardData>(
+    "customer-dashboard",
+    () => apiFetch<CustomerDashboardData>("/api/dashboard/customer"),
+    "Could not load your dashboard."
+  )
 
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "there"
 
@@ -95,7 +77,7 @@ export default function CustomerDashboardPage() {
         <ErrorState
           title="Dashboard unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data ? (
         <>

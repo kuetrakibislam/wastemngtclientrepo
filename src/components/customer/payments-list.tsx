@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { ArrowUpRightIcon, CreditCardIcon, ReceiptTextIcon, ShieldCheckIcon } from "lucide-react"
 
@@ -28,7 +28,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { apiFetch, buildQuery, errorMessage } from "@/lib/api"
+import { useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch, buildQuery } from "@/lib/api"
 import { formatCurrency, formatDateTime } from "@/lib/format"
 import { paymentStatusFilterItems } from "@/lib/status"
 import type { Paginated, PaymentRecord } from "@/lib/types"
@@ -38,31 +39,14 @@ const PAGE_SIZE = 10
 export function PaymentsList() {
   const [status, setStatus] = useState("ALL")
   const [page, setPage] = useState(1)
-  const [data, setData] = useState<Paginated<PaymentRecord> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<Paginated<PaymentRecord>>(
-      `/api/payments/my${buildQuery({ page, limit: PAGE_SIZE, status })}`
-    )
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load your payments."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [page, status, reloadKey])
+  const { data, loading, error, reload } = useApiQuery<Paginated<PaymentRecord>>(
+    `customer-payments:${page}:${status}`,
+    () =>
+      apiFetch<Paginated<PaymentRecord>>(
+        `/api/payments/my${buildQuery({ page, limit: PAGE_SIZE, status })}`
+      ),
+    "Could not load your payments."
+  )
 
   const visible = data?.items ?? []
   const paidOnPage = visible.filter((item) => item.paymentStatus === "PAID")
@@ -126,7 +110,7 @@ export function PaymentsList() {
         <ErrorState
           title="Payments unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data && data.items.length === 0 ? (
         <EmptyState

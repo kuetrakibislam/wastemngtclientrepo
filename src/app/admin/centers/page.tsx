@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage } from "@/lib/api"
 import type { RecyclingCenter } from "@/lib/types"
 
@@ -58,10 +59,22 @@ const centerSchema = z.object({
 type CenterValues = z.infer<typeof centerSchema>
 
 export default function AdminCentersPage() {
-  const [centers, setCenters] = useState<RecyclingCenter[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  const {
+    data: centersData,
+    loading,
+    error,
+    reload: refresh,
+    setData: setCenters,
+  } = useApiQuery<RecyclingCenter[]>(
+    "admin-recycling-centers",
+    () =>
+      // Admins pass all=true to include inactive centers for management.
+      apiFetch<{ centers: RecyclingCenter[] }>("/api/recycling-centers?all=true").then(
+        (data) => data.centers ?? []
+      ),
+    "Could not load recycling centers."
+  )
+  const centers = centersData ?? []
   const [search, setSearch] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<RecyclingCenter | null>(null)
@@ -80,30 +93,6 @@ export default function AdminCentersPage() {
     resolver: zodResolver(centerSchema),
     defaultValues: { name: "", location: "", description: "", isActive: true },
   })
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    // Admins pass all=true to include inactive centers for management.
-    apiFetch<{ centers: RecyclingCenter[] }>("/api/recycling-centers?all=true")
-      .then((data) => {
-        if (!cancelled) setCenters(data.centers ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load recycling centers."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
-
-  function refresh() {
-    setReloadKey((key) => key + 1)
-  }
 
   function openCreate() {
     setEditing(null)
@@ -163,7 +152,7 @@ export default function AdminCentersPage() {
     setTogglingId(center.id)
     const previous = centers
     setCenters((current) =>
-      current.map((item) => (item.id === center.id ? { ...item, isActive: next } : item))
+      (current ?? []).map((item) => (item.id === center.id ? { ...item, isActive: next } : item))
     )
     try {
       await apiFetch(`/api/recycling-centers/${center.id}`, {

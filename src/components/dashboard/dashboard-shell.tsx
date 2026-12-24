@@ -35,8 +35,9 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { useCurrentUser } from "@/hooks/use-current-user"
-import { ApiError, apiFetch, errorMessage } from "@/lib/api"
+import { apiFetch, errorMessage } from "@/lib/api"
 import { signOut } from "@/lib/auth-client"
 import type { Role } from "@/lib/constants"
 import { formatRelative, initials } from "@/lib/format"
@@ -155,50 +156,51 @@ function SidebarContent({
 function NotificationsBell({ role }: { role: Role }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
-  const [items, setItems] = useState<NotificationRecord[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
-  const [loading, setLoading] = useState(false)
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { data, loading, error, reload, setData } = useApiQuery<{
+    items: NotificationRecord[]
+    unreadCount: number
+    pagination: Pagination
+  }>(
+    "dashboard-notifications",
+    () =>
+      apiFetch<{
+        items: NotificationRecord[]
+        unreadCount: number
+        pagination: Pagination
+      }>("/api/notifications?limit=8"),
+    "Could not load notifications."
+  )
+  const items = data?.items ?? []
+  const unreadCount = data?.unreadCount ?? 0
+  const loaded = data !== null
 
   const detailBase =
     role === "ADMIN" ? "/admin/requests" : role === "OPERATOR" ? "/operator/requests" : "/dashboard/requests"
 
-  async function load(silent = false) {
-    if (!silent) setLoading(true)
-    setError(null)
-    try {
-      const data = await apiFetch<{ items: NotificationRecord[]; unreadCount: number; pagination: Pagination }>(
-        "/api/notifications?limit=8"
-      )
-      setItems(data.items)
-      setUnreadCount(data.unreadCount)
-      setLoaded(true)
-    } catch (err) {
-      if (!silent) setError(errorMessage(err, "Could not load notifications."))
-    } finally {
-      if (!silent) setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    void load(true)
-    const timer = window.setInterval(() => void load(true), 45_000)
+    const timer = window.setInterval(() => reload(), 45_000)
     return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    if (open) void load(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (next) reload()
+  }
 
   async function openNotification(notification: NotificationRecord) {
     if (!notification.isRead) {
-      setItems((current) =>
-        current.map((item) => (item.id === notification.id ? { ...item, isRead: true } : item))
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((item) =>
+                item.id === notification.id ? { ...item, isRead: true } : item
+              ),
+              unreadCount: Math.max(0, current.unreadCount - 1),
+            }
+          : current
       )
-      setUnreadCount((count) => Math.max(0, count - 1))
       apiFetch(`/api/notifications/${notification.id}/read`, { method: "PATCH" }).catch(() => {})
     }
     setOpen(false)
@@ -210,15 +212,22 @@ function NotificationsBell({ role }: { role: Role }) {
   async function markAllRead() {
     try {
       await apiFetch("/api/notifications/read-all", { method: "PATCH" })
-      setItems((current) => current.map((item) => ({ ...item, isRead: true })))
-      setUnreadCount(0)
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((item) => ({ ...item, isRead: true })),
+              unreadCount: 0,
+            }
+          : current
+      )
     } catch (err) {
       toast.add({ title: "Could not update notifications", description: errorMessage(err), type: "error" })
     }
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
           <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`} />
@@ -251,16 +260,16 @@ function NotificationsBell({ role }: { role: Role }) {
         </div>
 
         <div className="max-h-96 overflow-y-auto">
-          {loading ? (
+          {loading && !data ? (
             <div className="space-y-3 p-4">
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
             </div>
-          ) : error ? (
+          ) : error && !data ? (
             <div className="p-5 text-center">
               <p className="text-sm text-destructive">{error}</p>
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>
+              <Button variant="outline" size="sm" className="mt-3" onClick={reload}>
                 Try again
               </Button>
             </div>

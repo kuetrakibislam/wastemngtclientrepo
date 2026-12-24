@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { useCurrentUser } from "@/hooks/use-current-user"
 import { apiFetch, errorMessage } from "@/lib/api"
 import { formatDate, initials } from "@/lib/format"
@@ -46,79 +47,11 @@ const profileSchema = z.object({
 type ProfileValues = z.infer<typeof profileSchema>
 
 export function ProfileSettings() {
-  const { refetch } = useCurrentUser()
-  const [profile, setProfile] = useState<User | null>(null)
-  const [image, setImage] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    control,
-    formState: { errors, isSubmitting, isDirty },
-  } = useForm<ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: { name: "", phone: "" },
-  })
-
-  const watchedName = useWatch({ control, name: "name" })
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<{ user: User }>("/api/users/me")
-      .then((data) => {
-        if (cancelled) return
-        setProfile(data.user)
-        setImage(data.user.image)
-        reset({ name: data.user.name ?? "", phone: data.user.phone ?? "" })
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load your profile."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey, reset])
-
-  async function onSubmit(values: ProfileValues) {
-    if (!profile) return
-    try {
-      const payload: { name: string; phone?: string; image: string | null } = {
-        name: values.name,
-        image: image ?? null,
-      }
-      // The API validates phone format when present, so only send it when filled in.
-      if (values.phone !== "") payload.phone = values.phone
-
-      const data = await apiFetch<{ user: User }>("/api/users/me", {
-        method: "PATCH",
-        body: payload,
-      })
-      setProfile(data.user)
-      setImage(data.user.image)
-      reset({ name: data.user.name ?? "", phone: data.user.phone ?? "" })
-      await refetch()
-      toast.add({
-        title: "Profile updated",
-        description: "Your changes were saved successfully.",
-        type: "success",
-      })
-    } catch (err) {
-      toast.add({
-        title: "Could not save profile",
-        description: errorMessage(err, "Please check your details and try again."),
-        type: "error",
-      })
-    }
-  }
+  const { data: profile, loading, error, reload, setData: setProfile } = useApiQuery<User>(
+    "customer-profile",
+    () => apiFetch<{ user: User }>("/api/users/me").then((data) => data.user),
+    "Could not load your profile."
+  )
 
   if (loading && !profile) {
     return (
@@ -136,16 +69,69 @@ export function ProfileSettings() {
     return (
       <div className="space-y-6">
         <PageHeader eyebrow="Account" title="Profile settings" />
-        <ErrorState
-          title="Profile unavailable"
-          message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
-        />
+        <ErrorState title="Profile unavailable" message={error} onRetry={reload} />
       </div>
     )
   }
 
   if (!profile) return null
+
+  return <ProfileForm key={profile.id} profile={profile} onSaved={setProfile} />
+}
+
+function ProfileForm({
+  profile,
+  onSaved,
+}: {
+  profile: User
+  onSaved: (user: User) => void
+}) {
+  const { refetch } = useCurrentUser()
+  const [image, setImage] = useState<string | null>(profile.image)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<ProfileValues>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: { name: profile.name ?? "", phone: profile.phone ?? "" },
+  })
+
+  const watchedName = useWatch({ control, name: "name" })
+
+  async function onSubmit(values: ProfileValues) {
+    try {
+      const payload: { name: string; phone?: string; image: string | null } = {
+        name: values.name,
+        image: image ?? null,
+      }
+      // The API validates phone format when present, so only send it when filled in.
+      if (values.phone !== "") payload.phone = values.phone
+
+      const data = await apiFetch<{ user: User }>("/api/users/me", {
+        method: "PATCH",
+        body: payload,
+      })
+      onSaved(data.user)
+      setImage(data.user.image)
+      reset({ name: data.user.name ?? "", phone: data.user.phone ?? "" })
+      await refetch()
+      toast.add({
+        title: "Profile updated",
+        description: "Your changes were saved successfully.",
+        type: "success",
+      })
+    } catch (err) {
+      toast.add({
+        title: "Could not save profile",
+        description: errorMessage(err, "Please check your details and try again."),
+        type: "error",
+      })
+    }
+  }
 
   const displayName = watchedName?.trim() || profile.name || "GreenLoop user"
 

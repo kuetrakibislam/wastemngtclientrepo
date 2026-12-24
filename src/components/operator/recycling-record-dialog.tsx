@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -35,6 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage } from "@/lib/api"
 import { formatCurrency, formatWeight } from "@/lib/format"
 import type {
@@ -75,123 +76,99 @@ export function RecyclingRecordDialog({
   onOpenChange: (open: boolean) => void
   onSaved: () => void
 }) {
-  const open = state !== null
-  const mode = state?.mode ?? "create"
-  const editRecord = state?.mode === "edit" ? state.record : null
+  const dialogKey =
+    state === null
+      ? "closed"
+      : state.mode === "edit"
+        ? `edit:${state.record.id}`
+        : `create:${state.requestId ?? ""}:${state.categoryId ?? ""}`
 
-  const [centers, setCenters] = useState<RecyclingCenter[]>([])
-  const [centersLoading, setCentersLoading] = useState(false)
-  const [centersError, setCentersError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  return (
+    <Dialog open={state !== null} onOpenChange={onOpenChange}>
+      {state !== null && (
+        <RecyclingRecordDialogContent
+          key={dialogKey}
+          state={state}
+          onOpenChange={onOpenChange}
+          onSaved={onSaved}
+        />
+      )}
+    </Dialog>
+  )
+}
 
-  // Create-only state
-  const [requests, setRequests] = useState<CollectionRequest[]>([])
-  const [requestsLoading, setRequestsLoading] = useState(false)
-  const [requestsLoaded, setRequestsLoaded] = useState(false)
-  const [requestsError, setRequestsError] = useState<string | null>(null)
+function RecyclingRecordDialogContent({
+  state,
+  onOpenChange,
+  onSaved,
+}: {
+  state: Exclude<RecyclingDialogState, null>
+  onOpenChange: (open: boolean) => void
+  onSaved: () => void
+}) {
+  const mode = state.mode
+  const editRecord = state.mode === "edit" ? state.record : null
+
+  const {
+    data: centersData,
+    loading: centersLoading,
+    error: centersError,
+    reload: reloadCenters,
+  } = useApiQuery<RecyclingCenter[]>(
+    "recycling-dialog-centers",
+    () =>
+      apiFetch<{ centers: RecyclingCenter[] }>("/api/recycling-centers").then(
+        (data) => data.centers ?? []
+      ),
+    "Could not load recycling centers."
+  )
+  const centers = centersData ?? []
+
+  const {
+    data: requestsData,
+    loading: requestsLoading,
+    error: requestsError,
+    reload: reloadRequests,
+  } = useApiQuery<Paginated<CollectionRequest>>(
+    mode === "create" ? "recycling-dialog-paid-requests" : null,
+    () => apiFetch<Paginated<CollectionRequest>>("/api/requests/assigned?status=PAID&limit=100"),
+    "Could not load paid requests."
+  )
+  const requests = requestsData?.items ?? []
+
   const [selectedRequest, setSelectedRequest] = useState<CollectionRequest | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [weightError, setWeightError] = useState<string | null>(null)
   const [requestId, setRequestId] = useState("")
   const [categoryId, setCategoryId] = useState("")
-  const autoPrefillRef = useRef(false)
-
   const [saving, setSaving] = useState(false)
 
   const {
     register,
     control,
-    reset,
     setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<RecordValues>({
     resolver: zodResolver(recordSchema),
-    defaultValues: {
-      recyclableWeight: 0,
-      nonRecyclableWeight: 0,
-      recyclingCenterId: NO_CENTER,
-      processingNotes: "",
-    },
+    defaultValues: editRecord
+      ? {
+          recyclableWeight: editRecord.recyclableWeight,
+          nonRecyclableWeight: editRecord.nonRecyclableWeight,
+          recyclingCenterId: editRecord.recyclingCenter?.id ?? NO_CENTER,
+          processingNotes: editRecord.processingNotes ?? "",
+        }
+      : {
+          recyclableWeight: 0,
+          nonRecyclableWeight: 0,
+          recyclingCenterId: NO_CENTER,
+          processingNotes: "",
+        },
   })
 
   const watchedRecyclable = useWatch({ control, name: "recyclableWeight" })
   const watchedNonRecyclable = useWatch({ control, name: "nonRecyclableWeight" })
-
-  // Load recycling centers whenever the dialog opens.
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    setCentersLoading(true)
-    setCentersError(null)
-    apiFetch<{ centers: RecyclingCenter[] }>("/api/recycling-centers")
-      .then((data) => {
-        if (!cancelled) setCenters(data.centers ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setCentersError(errorMessage(err, "Could not load recycling centers."))
-      })
-      .finally(() => {
-        if (!cancelled) setCentersLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, reloadKey])
-
-  // Load paid assigned requests for the create dialog.
-  useEffect(() => {
-    if (!open || mode !== "create") return
-    let cancelled = false
-    setRequestsLoading(true)
-    setRequestsError(null)
-    setRequests([])
-    setSelectedRequest(null)
-    setRequestId("")
-    setCategoryId("")
-    setWeightError(null)
-    setRequestsLoaded(false)
-    autoPrefillRef.current = false
-    apiFetch<Paginated<CollectionRequest>>("/api/requests/assigned?status=PAID&limit=100")
-      .then((data) => {
-        if (!cancelled) setRequests(data.items ?? [])
-      })
-      .catch((err) => {
-        if (!cancelled) setRequestsError(errorMessage(err, "Could not load paid requests."))
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setRequestsLoading(false)
-          setRequestsLoaded(true)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, mode])
-
-  // Reset the form when the dialog opens or the edited record changes.
-  useEffect(() => {
-    if (!open) return
-    setWeightError(null)
-    if (editRecord) {
-      const centerValue = editRecord.recyclingCenter?.id ?? NO_CENTER
-      reset({
-        recyclableWeight: editRecord.recyclableWeight,
-        nonRecyclableWeight: editRecord.nonRecyclableWeight,
-        recyclingCenterId: centerValue,
-        processingNotes: editRecord.processingNotes ?? "",
-      })
-    } else {
-      reset({
-        recyclableWeight: 0,
-        nonRecyclableWeight: 0,
-        recyclingCenterId: NO_CENTER,
-        processingNotes: "",
-      })
-    }
-  }, [open, editRecord, reset])
 
   // Fetch full request detail (including recycling records) when a request is chosen.
   async function selectRequest(nextRequestId: string, preferredCategoryId?: string) {
@@ -226,16 +203,21 @@ export function RecyclingRecordDialog({
 
   // Auto-select the request/category passed via the URL once the paid list loads.
   useEffect(() => {
-    if (!open || mode !== "create" || !requestsLoaded || autoPrefillRef.current) return
-    autoPrefillRef.current = true
-    const prefill = state?.mode === "create" ? state : null
-    const preferredId = prefill?.requestId
-    if (preferredId && requests.some((item) => item.id === preferredId)) {
+    if (state.mode !== "create" || !requestsData) return
+    const prefill = state
+    const preferredId = prefill.requestId
+    if (!preferredId || !requestsData.items.some((item) => item.id === preferredId)) return
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled) return
       setRequestId(preferredId)
-      void selectRequest(preferredId, prefill?.categoryId)
+      void selectRequest(preferredId, prefill.categoryId)
+    })
+    return () => {
+      cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mode, requestsLoaded, requests, state])
+  }, [requestsData, state])
 
   const requestItems = requests.map((item) => ({
     value: item.id,
@@ -352,8 +334,7 @@ export function RecyclingRecordDialog({
   const dependencyError = centersError ?? (mode === "create" ? requestsError : null)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+    <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RecycleIcon className="size-5 text-primary" />
@@ -379,7 +360,10 @@ export function RecyclingRecordDialog({
           <ErrorState
             title="Could not load form options"
             message={dependencyError}
-            onRetry={() => setReloadKey((key) => key + 1)}
+            onRetry={() => {
+              reloadCenters()
+              if (mode === "create") reloadRequests()
+            }}
             className="my-2"
           />
         ) : (
@@ -680,7 +664,6 @@ export function RecyclingRecordDialog({
             </DialogFooter>
           </form>
         )}
-      </DialogContent>
-    </Dialog>
+    </DialogContent>
   )
 }

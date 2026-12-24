@@ -22,7 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { apiFetch, buildQuery, errorMessage } from "@/lib/api"
+import { useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch, buildQuery } from "@/lib/api"
 import { requestStatusFilterItems } from "@/lib/status"
 import type { CollectionRequest, Paginated } from "@/lib/types"
 
@@ -36,11 +37,27 @@ export function CustomerRequestsList() {
   const qParam = searchParams.get("q") ?? ""
   const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1)
 
-  const [searchInput, setSearchInput] = useState(qParam)
-  const [data, setData] = useState<Paginated<CollectionRequest> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  // Keep the draft keyed to the committed URL value so external URL changes
+  // (browser back/forward, Clear filters) are reflected without an effect.
+  const [searchDraft, setSearchDraft] = useState({ base: qParam, value: qParam })
+  const searchInput = searchDraft.base === qParam ? searchDraft.value : qParam
+  function setSearchInput(value: string) {
+    setSearchDraft({ base: qParam, value })
+  }
+
+  const { data, loading, error, reload } = useApiQuery<Paginated<CollectionRequest>>(
+    `customer-requests:${pageParam}:${statusParam}:${qParam}`,
+    () =>
+      apiFetch<Paginated<CollectionRequest>>(
+        `/api/requests/my${buildQuery({
+          page: pageParam,
+          limit: PAGE_SIZE,
+          status: statusParam,
+          q: qParam,
+        })}`
+      ),
+    "Could not load your pickup requests."
+  )
 
   function updateParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString())
@@ -64,37 +81,6 @@ export function CustomerRequestsList() {
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput])
-
-  // Keep the input in sync if the URL changes externally (e.g. Clear filters).
-  useEffect(() => {
-    setSearchInput((current) => (current.trim() === qParam ? current : qParam))
-  }, [qParam])
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<Paginated<CollectionRequest>>(
-      `/api/requests/my${buildQuery({
-        page: pageParam,
-        limit: PAGE_SIZE,
-        status: statusParam,
-        q: qParam,
-      })}`
-    )
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load your pickup requests."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [pageParam, statusParam, qParam, reloadKey])
 
   const hasFilters = statusParam !== "ALL" || qParam !== ""
 
@@ -173,7 +159,7 @@ export function CustomerRequestsList() {
         <ErrorState
           title="Requests unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data && data.items.length === 0 ? (
         hasFilters ? (

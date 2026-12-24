@@ -38,7 +38,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { apiFetch, buildQuery, errorMessage } from "@/lib/api"
+import { useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch, buildQuery } from "@/lib/api"
 import { formatCurrency, formatDate, formatDateTime, formatWeight } from "@/lib/format"
 import { paymentStatusFilterItems, requestStatusFilterItems } from "@/lib/status"
 import type {
@@ -84,14 +85,59 @@ export function AdminRequestsList() {
   const sortOrderParam = searchParams.get("sortOrder") ?? "desc"
   const pageParam = Math.max(1, Number(searchParams.get("page") ?? "1") || 1)
 
-  const [searchInput, setSearchInput] = useState(qParam)
-  const [customerInput, setCustomerInput] = useState(customerParam)
-  const [operators, setOperators] = useState<OperatorOption[]>([])
-  const [areas, setAreas] = useState<Area[]>([])
-  const [data, setData] = useState<Paginated<CollectionRequest> | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  // Keep the drafts keyed to the committed URL value so external URL changes
+  // (browser back/forward, Clear filters) are reflected without an effect.
+  const [searchDraft, setSearchDraft] = useState({ base: qParam, value: qParam })
+  const [customerDraft, setCustomerDraft] = useState({
+    base: customerParam,
+    value: customerParam,
+  })
+  const searchInput = searchDraft.base === qParam ? searchDraft.value : qParam
+  const customerInput =
+    customerDraft.base === customerParam ? customerDraft.value : customerParam
+  function setSearchInput(value: string) {
+    setSearchDraft({ base: qParam, value })
+  }
+  function setCustomerInput(value: string) {
+    setCustomerDraft({ base: customerParam, value })
+  }
+
+  const { data: filterData } = useApiQuery<{ operators: OperatorOption[]; areas: Area[] }>(
+    "admin-request-filter-options",
+    () =>
+      Promise.all([
+        apiFetch<{ operators: OperatorOption[] }>("/api/operators/active"),
+        apiFetch<{ areas: Area[] }>("/api/areas/all"),
+      ]).then(([operatorData, areaData]) => ({
+        operators: operatorData.operators ?? [],
+        areas: areaData.areas ?? [],
+      })),
+    "Could not load filter options."
+  )
+  const operators = filterData?.operators ?? []
+  const areas = filterData?.areas ?? []
+
+  const { data, loading, error, reload } = useApiQuery<Paginated<CollectionRequest>>(
+    `admin-requests:${pageParam}:${qParam}:${customerParam}:${statusParam}:${paymentParam}:${operatorParam}:${areaParam}:${fromParam}:${toParam}:${sortByParam}:${sortOrderParam}`,
+    () =>
+      apiFetch<Paginated<CollectionRequest>>(
+        `/api/requests${buildQuery({
+          page: pageParam,
+          limit: PAGE_SIZE,
+          q: qParam,
+          customer: customerParam,
+          status: statusParam,
+          paymentStatus: paymentParam,
+          operatorId: operatorParam,
+          areaId: areaParam,
+          from: fromParam,
+          to: toParam,
+          sortBy: sortByParam,
+          sortOrder: sortOrderParam,
+        })}`
+      ),
+    "Could not load collection requests."
+  )
 
   function updateParams(updates: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString())
@@ -102,26 +148,6 @@ export function AdminRequestsList() {
     const query = params.toString()
     router.replace(query ? `/admin/requests?${query}` : "/admin/requests", { scroll: false })
   }
-
-  // Load filter options from the admin APIs.
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      apiFetch<{ operators: OperatorOption[] }>("/api/operators/active"),
-      apiFetch<{ areas: Area[] }>("/api/areas/all"),
-    ])
-      .then(([operatorData, areaData]) => {
-        if (cancelled) return
-        setOperators(operatorData.operators ?? [])
-        setAreas(areaData.areas ?? [])
-      })
-      .catch(() => {
-        // Filters still work without options; the selected values remain usable.
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey])
 
   // Debounced search -> URL.
   useEffect(() => {
@@ -143,61 +169,6 @@ export function AdminRequestsList() {
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customerInput])
-
-  useEffect(() => {
-    setSearchInput((current) => (current.trim() === qParam ? current : qParam))
-  }, [qParam])
-
-  useEffect(() => {
-    setCustomerInput((current) => (current.trim() === customerParam ? current : customerParam))
-  }, [customerParam])
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-    apiFetch<Paginated<CollectionRequest>>(
-      `/api/requests${buildQuery({
-        page: pageParam,
-        limit: PAGE_SIZE,
-        q: qParam,
-        customer: customerParam,
-        status: statusParam,
-        paymentStatus: paymentParam,
-        operatorId: operatorParam,
-        areaId: areaParam,
-        from: fromParam,
-        to: toParam,
-        sortBy: sortByParam,
-        sortOrder: sortOrderParam,
-      })}`
-    )
-      .then((result) => {
-        if (!cancelled) setData(result)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load collection requests."))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [
-    pageParam,
-    qParam,
-    customerParam,
-    statusParam,
-    paymentParam,
-    operatorParam,
-    areaParam,
-    fromParam,
-    toParam,
-    sortByParam,
-    sortOrderParam,
-    reloadKey,
-  ])
 
   const operatorItems = [
     { value: "all", label: "All operators" },
@@ -465,7 +436,7 @@ export function AdminRequestsList() {
         <ErrorState
           title="Requests unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={reload}
         />
       ) : data && data.items.length === 0 ? (
         <EmptyState

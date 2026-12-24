@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import {
   AlertTriangleIcon,
@@ -48,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
+import { useApiQuery } from "@/hooks/use-api-query"
 import { apiFetch, errorMessage } from "@/lib/api"
 import {
   formatCurrency,
@@ -96,41 +97,17 @@ function DetailSkeleton() {
 }
 
 export function CustomerRequestDetailView({ id }: { id: string }) {
-  const [request, setRequest] = useState<CollectionRequest | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [refreshing, setRefreshing] = useState(false)
+  const { data: request, loading, error, reload: refresh } = useApiQuery<CollectionRequest>(
+    `customer-request:${id}`,
+    () =>
+      apiFetch<{ request: CollectionRequest }>(`/api/requests/${id}`).then(
+        (data) => data.request
+      ),
+    "Could not load this collection request."
+  )
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [paying, setPaying] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    setError(null)
-    setLoading(true)
-    apiFetch<{ request: CollectionRequest }>(`/api/requests/${id}`)
-      .then((data) => {
-        if (!cancelled) setRequest(data.request)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(errorMessage(err, "Could not load this collection request."))
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
-          setRefreshing(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [id, reloadKey])
-
-  function refresh() {
-    setRefreshing(true)
-    setReloadKey((key) => key + 1)
-  }
 
   async function handleCancel() {
     if (!request) return
@@ -219,7 +196,7 @@ export function CustomerRequestDetailView({ id }: { id: string }) {
         <ErrorState
           title="Request unavailable"
           message={error}
-          onRetry={() => setReloadKey((key) => key + 1)}
+          onRetry={refresh}
           action={
             <Button render={<Link href="/dashboard/requests" />} nativeButton={false} variant="outline">
               All requests
@@ -247,8 +224,8 @@ export function CustomerRequestDetailView({ id }: { id: string }) {
         <Button render={<Link href="/dashboard/requests" />} nativeButton={false} variant="ghost" size="sm">
           <ArrowLeftIcon /> Back to requests
         </Button>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing || loading}>
-          {refreshing || loading ? <Spinner /> : <RefreshCwIcon />} Refresh
+        <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
+          {loading ? <Spinner /> : <RefreshCwIcon />} Refresh
         </Button>
       </div>
 
