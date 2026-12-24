@@ -17,7 +17,7 @@ export default function ErrorPage({
   reset?: () => void
 }) {
   useEffect(() => {
-    console.error("GreenLoop page error:", error)
+    console.error("EcoCollect page error:", error)
   }, [error])
 
   const recover = retry ?? reset

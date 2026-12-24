@@ -209,7 +209,7 @@ export default function AdminAreasPage() {
       <PageHeader
         eyebrow="Coverage"
         title="Service areas"
-        description="Control where GreenLoop offers waste pickup. Customers choose from active service areas when requesting a pickup."
+        description="Control where EcoCollect offers waste pickup. Customers choose from active service areas when requesting a pickup."
         actions={
           <Button className="h-10 px-4" onClick={openCreate}>
             <PlusCircleIcon /> Add service area
@@ -343,7 +343,7 @@ export default function AdminAreasPage() {
             <DialogDescription>
               {editing
                 ? "Changes affect new pickup requests. Existing requests keep the area details saved with them."
-                : "Add a new area where GreenLoop can collect waste."}
+                : "Add a new area where EcoCollect can collect waste."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">

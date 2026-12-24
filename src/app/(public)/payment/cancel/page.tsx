@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = {
   title: "Checkout Cancelled",
-  description: "Your GreenLoop checkout was cancelled. You can retry payment from your request at any time.",
+  description: "Your EcoCollect checkout was cancelled. You can retry payment from your request at any time.",
   robots: { index: false, follow: false },
 }
 

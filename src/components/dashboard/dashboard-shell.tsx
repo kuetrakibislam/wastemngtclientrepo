@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -134,7 +135,7 @@ function SidebarContent({
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{user?.name ?? "GreenLoop user"}</p>
+            <p className="truncate text-sm font-semibold">{user?.name ?? "EcoCollect user"}</p>
             <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
           </div>
           <Button
@@ -482,17 +483,24 @@ export function DashboardShell({
                   </Avatar>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
-                  <DropdownMenuLabel className="flex flex-col gap-0.5">
-                    <span className="truncate text-sm font-semibold text-foreground">{user.name ?? "GreenLoop user"}</span>
-                    <span className="truncate text-xs font-normal">{user.email}</span>
-                  </DropdownMenuLabel>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="flex flex-col gap-0.5">
+                      <span className="truncate text-sm font-semibold text-foreground">
+                        {user.name ?? "EcoCollect user"}
+                      </span>
+                      <span className="truncate text-xs font-normal">{user.email}</span>
+                      <span className="mt-1 w-fit rounded-full bg-brand-soft px-2 py-0.5 text-[0.68rem] font-semibold text-primary">
+                        {ROLE_META[role].label}
+                      </span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   {role === "CUSTOMER" && (
                     <DropdownMenuItem render={<Link href="/dashboard/profile" />}>
                       Profile settings
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem render={<Link href="/" />}>Public website</DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/" />}>Home</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" disabled={signingOut} onClick={handleSignOut}>
                     <LogOutIcon /> {signingOut ? "Signing out…" : "Sign out"}

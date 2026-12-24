@@ -15,7 +15,7 @@ export default function UnauthorizedPage() {
       code="401"
       eyebrow="Authentication required"
       title="Please sign in to continue"
-      description="This page is only available to signed-in GreenLoop accounts. Sign in with your email and password or with Google to pick up where you left off."
+      description="This page is only available to signed-in EcoCollect accounts. Sign in with your email and password or with Google to pick up where you left off."
       icon={ShieldAlertIcon}
       actions={
         <>

@@ -72,6 +72,9 @@ export function CategoryExplorer({ categories }: { categories: Category[] }) {
               id={category.slug}
               className="scroll-mt-24 overflow-hidden rounded-3xl bg-card ring-1 ring-border lg:grid lg:grid-cols-[0.9fr_1.1fr]"
             >
+              {category.slug === "paper-cardboard" && (
+                <span id="paper" aria-hidden="true" className="sr-only scroll-mt-24" />
+              )}
               <div className="relative min-h-56 bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

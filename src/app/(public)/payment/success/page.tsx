@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = {
   title: "Payment Verification",
-  description: "GreenLoop verifies your Stripe Checkout payment before marking your request as paid.",
+  description: "EcoCollect verifies your Stripe Checkout payment before marking your request as paid.",
   robots: { index: false, follow: false },
 }
 

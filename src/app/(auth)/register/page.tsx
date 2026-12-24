@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = {
   title: "Create Account",
-  description: "Create a free GreenLoop customer account and request your first waste pickup.",
+  description: "Create a free EcoCollect customer account and request your first waste pickup.",
 }
 
 function RegisterFallback() {

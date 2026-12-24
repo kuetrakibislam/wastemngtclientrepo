@@ -86,7 +86,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     })
   } catch {
     throw new ApiError(
-      "We couldn't reach the GreenLoop server. Make sure the API is running and try again.",
+      "We couldn't reach the EcoCollect server. Make sure the API is running and try again.",
       0,
       "NETWORK_ERROR"
     )

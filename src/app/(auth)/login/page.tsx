@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Sign in to your GreenLoop customer, operator or admin account.",
+  description: "Sign in to your EcoCollect customer, operator or admin account.",
 }
 
 function LoginFallback() {

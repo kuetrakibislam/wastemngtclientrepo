@@ -99,7 +99,7 @@ export function LoginForm() {
       if (result.error) {
         const message =
           result.error.status === 403
-            ? "This account has been deactivated. Please contact a GreenLoop administrator."
+            ? "This account has been deactivated. Please contact an EcoCollect administrator."
             : result.error.message || "Invalid email or password."
         setError("root", { message })
         toast.add({ title: "Sign in failed", description: message, type: "error" })
@@ -135,7 +135,7 @@ export function LoginForm() {
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Welcome back</h1>
         <p className="text-sm text-muted-foreground">
-          Sign in to your GreenLoop account. You&apos;ll be taken to the dashboard for your role.
+          Sign in to your EcoCollect account. You&apos;ll be taken to the dashboard for your role.
         </p>
       </div>
 
@@ -197,7 +197,7 @@ export function LoginForm() {
       </form>
 
       <p className="text-center text-sm text-muted-foreground">
-        New to GreenLoop?{" "}
+        New to EcoCollect?{" "}
         <Link
           href={callbackUrl ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/register"}
           className="font-semibold text-primary underline-offset-4 hover:underline"

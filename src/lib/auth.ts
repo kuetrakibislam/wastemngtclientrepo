@@ -15,7 +15,7 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
 /**
- * Better Auth is the single source of identity truth for GreenLoop.
+ * Better Auth is the single source of identity truth for EcoCollect.
  *
  * - Email/password + Google OAuth accounts live in the shared `smartwaste`
  *   MongoDB database (`user`, `account`, `session`, `verification`, `jwks`).
@@ -30,7 +30,7 @@ const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
  *   (issuer, audience, expiry, signature) and reads role/isActive from MongoDB.
  */
 export const auth = betterAuth({
-  appName: "GreenLoop",
+  appName: "EcoCollect",
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: [baseURL, "http://127.0.0.1:3000"],

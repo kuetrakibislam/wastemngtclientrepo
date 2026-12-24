@@ -1,6 +1,6 @@
-# GreenLoop — Client App (Next.js 16 + Better Auth)
+# EcoCollect — Client App (Next.js 16 + Better Auth)
 
-The frontend and identity service for **GreenLoop**, a Smart Waste Collection & Recycling Platform built for Assignment 10 (CAT-0014).
+The frontend and identity service for **EcoCollect**, a Smart Waste Collection & Recycling Platform built for Assignment 10 (CAT-0014).
 
 - **UI:** Next.js 16 App Router, React 19, Tailwind CSS v4, shadcn `base-nova` (Base UI), React Hook Form + Zod, Recharts.
 - **Identity:** Better Auth with the MongoDB adapter, email/password + optional Google OAuth, JWT plugin (`/api/auth/token`) and JWKS (`/api/auth/jwks`).

@@ -115,7 +115,7 @@ export function RegisterForm() {
 
       toast.add({
         title: "Account created",
-        description: "Welcome to GreenLoop! Let's get your first pickup scheduled.",
+        description: "Welcome to EcoCollect! Let's get your first pickup scheduled.",
         type: "success",
       })
       const target =
@@ -139,7 +139,7 @@ export function RegisterForm() {
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Create your account</h1>
         <p className="text-sm text-muted-foreground">
-          Sign up as a GreenLoop customer to request waste pickups, track collections and pay
+          Sign up as a EcoCollect customer to request waste pickups, track collections and pay
           securely. Operator accounts are created by admins.
         </p>
       </div>

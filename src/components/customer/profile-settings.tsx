@@ -4,10 +4,10 @@ import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
-import { MailIcon, SaveIcon, ShieldCheckIcon, UserIcon } from "lucide-react"
+import { MailIcon, SaveIcon, ShieldCheckIcon } from "lucide-react"
 
+import { ProfilePhotoField } from "@/components/customer/profile-photo-field"
 import { ErrorState, PageHeader } from "@/components/shared/dashboard-ui"
-import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -133,7 +133,8 @@ function ProfileForm({
     }
   }
 
-  const displayName = watchedName?.trim() || profile.name || "GreenLoop user"
+  const displayName = watchedName?.trim() || profile.name || "EcoCollect user"
+  const imageChanged = (image ?? null) !== (profile.image ?? null)
 
   return (
     <div className="space-y-6">
@@ -148,40 +149,16 @@ function ProfileForm({
           <CardHeader>
             <CardTitle className="text-base">Personal information</CardTitle>
             <CardDescription>
-              Your email address and role are managed by GreenLoop and can&apos;t be changed here.
+              Your email address and role are managed by EcoCollect and can&apos;t be changed here.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <div className="flex flex-col items-center gap-2">
-                  <Avatar className="size-20 border border-border">
-                    {image ? <AvatarImage src={image} alt={displayName} /> : null}
-                    <AvatarFallback className="bg-brand-soft text-xl font-semibold text-primary">
-                      {initials(displayName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  {image && (
-                    <button
-                      type="button"
-                      onClick={() => setImage(null)}
-                      className="text-xs font-medium text-destructive underline-offset-2 hover:underline"
-                    >
-                      Remove photo
-                    </button>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="mb-1.5 text-sm font-medium">Profile photo</p>
-                  <ImageUploadField
-                    compact
-                    value={image}
-                    onChange={(url) => setImage(url)}
-                    label="Upload a profile photo"
-                    description="JPG, PNG, WEBP or GIF up to 5 MB. Uploaded securely to GreenLoop's image host."
-                  />
-                </div>
-              </div>
+              <ProfilePhotoField
+                value={image}
+                onChange={setImage}
+                displayName={displayName}
+              />
 
               <FieldGroup className="gap-5">
                 <Field data-invalid={Boolean(errors.name)}>
@@ -239,7 +216,7 @@ function ProfileForm({
                   {isSubmitting ? <Spinner /> : <SaveIcon />}
                   {isSubmitting ? "Saving…" : "Save changes"}
                 </Button>
-                {isDirty && !isSubmitting && (
+                {(isDirty || imageChanged) && !isSubmitting && (
                   <span className="text-xs text-muted-foreground">You have unsaved changes.</span>
                 )}
               </div>
@@ -256,11 +233,16 @@ function ProfileForm({
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <div className="flex items-center gap-3">
-                <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-soft text-primary">
-                  <UserIcon className="size-4.5" />
-                </span>
+                <Avatar className="size-10 border border-border">
+                  {profile.image ? (
+                    <AvatarImage src={profile.image} alt={profile.name ?? "Profile"} />
+                  ) : null}
+                  <AvatarFallback className="bg-brand-soft text-xs font-semibold text-primary">
+                    {initials(profile.name)}
+                  </AvatarFallback>
+                </Avatar>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{profile.name ?? "GreenLoop user"}</p>
+                  <p className="truncate text-sm font-semibold">{profile.name ?? "EcoCollect user"}</p>
                   <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
                 </div>
               </div>
@@ -287,7 +269,7 @@ function ProfileForm({
               <div className="flex items-start gap-2 rounded-xl bg-cream p-3 text-[0.7rem] leading-relaxed text-muted-foreground">
                 <MailIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
                 <p>
-                  Your role is assigned by GreenLoop administrators. Public registration and profile
+                  Your role is assigned by EcoCollect administrators. Public registration and profile
                   updates can never change it.
                 </p>
               </div>

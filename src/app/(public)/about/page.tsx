@@ -21,7 +21,7 @@ import { Card, CardContent } from "@/components/ui/card"
 export const metadata: Metadata = {
   title: "About",
   description:
-    "GreenLoop is a smart waste collection and recycling platform connecting customers, operators and admins around one transparent workflow.",
+    "EcoCollect is a smart waste collection and recycling platform connecting customers, operators and admins around one transparent workflow.",
 }
 
 const VALUES = [
@@ -71,13 +71,13 @@ export default function AboutPage() {
     <div>
       <section className="border-b border-border/70 bg-leaf-grid">
         <div className="container-page py-16 sm:py-20">
-          <p className="text-sm font-semibold tracking-wide text-primary uppercase">About GreenLoop</p>
+          <p className="text-sm font-semibold tracking-wide text-primary uppercase">About EcoCollect</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
             Closing the loop between your doorstep and the recycling center
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             Most recycling fails quietly: waste is mixed, weights are guessed and nobody knows what
-            actually happened after pickup. GreenLoop was designed to fix that with a simple,
+            actually happened after pickup. EcoCollect was designed to fix that with a simple,
             verifiable process shared by customers, collection operators and platform admins.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -102,7 +102,7 @@ export default function AboutPage() {
                 <h2 className="text-2xl font-semibold tracking-tight">Our mission</h2>
                 <p className="leading-relaxed text-muted-foreground">
                   Make responsible waste disposal the easiest option for households and businesses.
-                  GreenLoop gives people a clear catalog of accepted categories, a pickup experience
+                  EcoCollect gives people a clear catalog of accepted categories, a pickup experience
                   they can schedule around their day, and a receipt-style record of what was
                   collected, how much it weighed, what it cost and how it was processed.
                 </p>
@@ -166,7 +166,7 @@ export default function AboutPage() {
               A modern, security-focused architecture
             </h2>
             <p className="leading-relaxed text-muted-foreground">
-              GreenLoop is split into two cooperating applications. The Next.js frontend renders the
+              EcoCollect is split into two cooperating applications. The Next.js frontend renders the
               interface and hosts Better Auth — email/password and Google sign-in, sessions, JWT
               issuance and the public JWKS document. The Express API owns all business logic and
               verifies every bearer token independently before reading the user&apos;s current role

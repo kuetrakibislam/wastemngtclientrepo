@@ -51,7 +51,7 @@ export default async function AccessDeniedPage({
       description={
         current
           ? `You are signed in as ${ROLE_LABEL[current]}${required ? `, but this page belongs to the ${ROLE_LABEL[required]} workspace` : ""}. Each role has its own workspace and the API enforces it on every request.`
-          : "This workspace is restricted to a different role. Each GreenLoop role has its own workspace and the API enforces it on every request."
+          : "This workspace is restricted to a different role. Each EcoCollect role has its own workspace and the API enforces it on every request."
       }
       icon={ShieldOffIcon}
       actions={

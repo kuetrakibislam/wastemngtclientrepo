@@ -140,7 +140,7 @@ export function AiChatWidget() {
               <div>
                 <p className="text-sm leading-tight font-semibold">EcoGuide</p>
                 <p className="text-[0.7rem] text-primary-foreground/80">
-                  GreenLoop recycling assistant
+                  EcoCollect recycling assistant
                 </p>
               </div>
             </div>
@@ -176,7 +176,7 @@ export function AiChatWidget() {
                   </span>
                   <div className="rounded-2xl rounded-tl-sm bg-card p-3 text-sm leading-relaxed ring-1 ring-border">
                     Hi! I&apos;m EcoGuide. Ask me how to sort a specific item, how recycling works, or
-                    how GreenLoop pickups and payments work. I can&apos;t see your account or
+                    how EcoCollect pickups and payments work. I can&apos;t see your account or
                     request records.
                   </div>
                 </div>

@@ -2,20 +2,20 @@ import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "The terms that apply when you use the GreenLoop waste collection and recycling platform.",
+  description: "The terms that apply when you use the EcoCollect waste collection and recycling platform.",
 }
 
 const SECTIONS = [
   {
     title: "1. Acceptance of these terms",
     body: [
-      "By creating an account or using GreenLoop you agree to these terms. If you use the platform on behalf of a business, you confirm that you are authorised to accept them for that business.",
+      "By creating an account or using EcoCollect you agree to these terms. If you use the platform on behalf of a business, you confirm that you are authorised to accept them for that business.",
     ],
   },
   {
     title: "2. Accounts and roles",
     body: [
-      "Public registration creates a Customer account only. Operator accounts are created by GreenLoop administrators, and administrator accounts are managed by the platform operator.",
+      "Public registration creates a Customer account only. Operator accounts are created by EcoCollect administrators, and administrator accounts are managed by the platform operator.",
       "You are responsible for keeping your password confidential and for all activity under your account. You must not attempt to change your role, access other users' requests or circumvent the platform's access controls.",
     ],
   },
@@ -30,16 +30,16 @@ const SECTIONS = [
   {
     title: "4. Pricing, fees and payments",
     body: [
-      "Prices per kilogram are set by GreenLoop administrators and shown in the waste catalog. Prices may change over time, but changes do not affect requests that have already been submitted.",
+      "Prices per kilogram are set by EcoCollect administrators and shown in the waste catalog. Prices may change over time, but changes do not affect requests that have already been submitted.",
       "After collection, the operator confirms the final fee and you pay it through Stripe Checkout. Payments are processed in test mode for this demonstration platform; no real charges are made.",
-      "A request is marked as paid only after the GreenLoop server verifies the payment with Stripe. If a payment attempt fails or is cancelled, you can retry later.",
+      "A request is marked as paid only after the EcoCollect server verifies the payment with Stripe. If a payment attempt fails or is cancelled, you can retry later.",
     ],
   },
   {
     title: "5. Cancellations and rejections",
     body: [
       "You can cancel your own request while its status is Requested, Approved or Scheduled. Once collection has started, the request can no longer be cancelled.",
-      "GreenLoop administrators may reject a request before collection with a stated reason. Any pending payment session for a rejected request is not completed.",
+      "EcoCollect administrators may reject a request before collection with a stated reason. Any pending payment session for a rejected request is not completed.",
     ],
   },
   {
@@ -58,7 +58,7 @@ const SECTIONS = [
   {
     title: "8. Limitation of liability",
     body: [
-      "The platform is provided on an \"as is\" basis for educational and demonstration purposes. GreenLoop is not liable for indirect or consequential losses arising from use of the service, to the extent permitted by law.",
+      "The platform is provided on an \"as is\" basis for educational and demonstration purposes. EcoCollect is not liable for indirect or consequential losses arising from use of the service, to the extent permitted by law.",
     ],
   },
 ]
@@ -70,7 +70,7 @@ export default function TermsPage() {
         <p className="text-sm font-semibold tracking-wide text-primary uppercase">Legal</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Terms of Service</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Last updated: December 2026. Please read these terms carefully before using GreenLoop.
+          Last updated: December 2026. Please read these terms carefully before using EcoCollect.
         </p>
         <div className="mt-10 space-y-8">
           {SECTIONS.map((section) => (

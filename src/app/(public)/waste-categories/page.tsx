@@ -8,7 +8,7 @@ import type { Category } from "@/lib/types"
 export const metadata: Metadata = {
   title: "Waste Categories & Prices",
   description:
-    "Browse every waste category GreenLoop collects, accepted item examples and the current price per kilogram.",
+    "Browse every waste category EcoCollect collects, accepted item examples and the current price per kilogram.",
 }
 
 export default async function WasteCategoriesPage() {
@@ -21,10 +21,10 @@ export default async function WasteCategoriesPage() {
         <div className="container-page py-14 sm:py-18">
           <p className="text-sm font-semibold tracking-wide text-primary uppercase">Waste catalog</p>
           <h1 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            What GreenLoop collects — and what it&apos;s worth per kilogram
+            What EcoCollect collects — and what it&apos;s worth per kilogram
           </h1>
           <p className="mt-4 max-w-2xl text-muted-foreground">
-            Prices below are the live rates set by GreenLoop admins. When you submit a pickup
+            Prices below are the live rates set by EcoCollect admins. When you submit a pickup
             request, the current rate for each category is saved with your request so later price
             changes never affect it.
           </p>
@@ -48,7 +48,7 @@ export default async function WasteCategoriesPage() {
           <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
             <h2 className="text-lg font-semibold">The waste catalog is unavailable right now</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              We couldn&apos;t load categories from the GreenLoop API. Please refresh this page in a
+              We couldn&apos;t load categories from the EcoCollect API. Please refresh this page in a
               moment. If you are the site administrator, make sure the API server is running and the
               catalog has been seeded.
             </p>

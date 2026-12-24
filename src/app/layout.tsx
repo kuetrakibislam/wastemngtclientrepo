@@ -15,17 +15,17 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "GreenLoop | Smart Waste Collection & Recycling",
-    template: "%s | GreenLoop",
+    default: "EcoCollect | Smart Waste Collection & Recycling",
+    template: "%s | EcoCollect",
   },
   description:
-    "GreenLoop makes household and business recycling effortless: request a pickup, track collection, pay the verified final fee securely and follow every kilogram to its recycling center.",
-  applicationName: "GreenLoop",
+    "EcoCollect makes household and business recycling effortless: request a pickup, track collection, pay the verified final fee securely and follow every kilogram to its recycling center.",
+  applicationName: "EcoCollect",
   keywords: [
     "waste collection",
     "recycling",
     "smart waste management",
-    "GreenLoop",
+    "EcoCollect",
     "pickup request",
   ],
 }

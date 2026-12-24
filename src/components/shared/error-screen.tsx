@@ -22,7 +22,7 @@ type ErrorScreenProps = {
  */
 export function ErrorScreen({
   code,
-  eyebrow = "GreenLoop",
+  eyebrow = "EcoCollect",
   title,
   description,
   icon: Icon,
@@ -57,23 +57,19 @@ export function ErrorScreen({
       <div className="relative w-full max-w-xl">
         <div className="mb-8 flex justify-center">
           {standalone ? (
-            <span className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-              <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <svg viewBox="0 0 32 32" fill="none" className="size-5" aria-hidden="true">
-                  <path
-                    d="M25.5 6.5C17 6.5 9.5 10.6 8.2 17.4c-.8 4 1.4 7.2 5 8.1 5.9 1.4 10.9-2.5 11.6-8.6.4-3.4.7-6.9.7-10.4Z"
-                    fill="currentColor"
-                    opacity="0.95"
-                  />
-                  <path
-                    d="M6.5 26c2.6-6.2 7.6-10.7 14.6-13.4"
-                    stroke="#0b3d2c"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              GreenLoop
+            <span className="inline-flex items-center gap-2 text-[1.3rem] font-bold tracking-[-0.03em]">
+              <svg viewBox="0 0 32 32" fill="none" className="size-8" aria-hidden="true">
+                <path
+                  d="M27.4 4.6c-8.7.1-14.7 3.4-16.4 9.1-1 3.5.8 6.6 4.2 7.1 6.1.8 10.3-2.9 11.2-8.8.3-2.4.5-4.9 1-7.4Z"
+                  fill="#217a57"
+                />
+                <path
+                  d="M4.6 27.4c8.7-.1 14.7-3.4 16.4-9.1 1-3.5-.8-6.6-4.2-7.1-6.1-.8-10.3 2.9-11.2 8.8-.3 2.4-.5 4.9-1 7.4Z"
+                  fill="#217a57"
+                  opacity="0.62"
+                />
+              </svg>
+              EcoCollect
             </span>
           ) : (
             <Logo />

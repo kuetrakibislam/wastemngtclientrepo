@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "How GreenLoop collects, uses and protects your personal information.",
+  description: "How EcoCollect collects, uses and protects your personal information.",
 }
 
 const SECTIONS = [
@@ -11,7 +11,7 @@ const SECTIONS = [
     body: [
       "Account information: your name, email address, phone number, profile image and hashed password (handled by Better Auth). If you sign in with Google, we receive your name, email address and profile image from Google.",
       "Pickup information: waste categories, estimated and actual weights, waste descriptions and photos you provide, pickup address, service area, preferred dates and time slots, and collection notes.",
-      "Payment information: payment records created by our payment processor (Stripe), such as the checkout session reference, amount, currency, status and verification timestamps. GreenLoop never stores full card numbers.",
+      "Payment information: payment records created by our payment processor (Stripe), such as the checkout session reference, amount, currency, status and verification timestamps. EcoCollect never stores full card numbers.",
       "Usage information: notifications, request status history and recycling records associated with your account.",
     ],
   },
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <p className="text-sm font-semibold tracking-wide text-primary uppercase">Legal</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Privacy Policy</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Last updated: December 2026. This policy explains what information GreenLoop collects and
+          Last updated: December 2026. This policy explains what information EcoCollect collects and
           how it is used across the customer, operator and admin dashboards.
         </p>
         <div className="mt-10 space-y-8">

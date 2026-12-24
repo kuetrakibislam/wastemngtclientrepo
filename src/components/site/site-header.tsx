@@ -4,13 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import {
-  ArrowRightIcon,
-  LayoutDashboardIcon,
-  LogOutIcon,
-  MenuIcon,
-  UserIcon,
-} from "lucide-react"
+import { LayoutDashboardIcon, LogOutIcon, MenuIcon, UserIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -18,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -37,12 +32,13 @@ import { useCurrentUser } from "@/hooks/use-current-user"
 import { signOut } from "@/lib/auth-client"
 import { dashboardPathForRole } from "@/lib/constants"
 import { initials } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/services", label: "How it works" },
-  { href: "/waste-categories", label: "Waste categories" },
-  { href: "/about", label: "About" },
+  { href: "/about", label: "About Us" },
+  { href: "/services", label: "Services" },
+  { href: "/waste-categories", label: "Categories" },
 ]
 
 const ROLE_LABEL: Record<string, string> = {
@@ -81,38 +77,49 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
-      <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Logo />
+    <header className="sticky top-0 z-40 border-b border-[#dfe8df] bg-[#fbfcfa]/95 backdrop-blur-md">
+      <div className="container-page flex h-[72px] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <div className="flex items-center justify-start">
+          <Logo />
+        </div>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                isActive(link.href)
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {link.label}
-              {isActive(link.href) && (
-                <motion.span
-                  layoutId="nav-active"
-                  className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-primary"
-                />
-              )}
-            </Link>
-          ))}
+        <nav className="hidden items-center justify-center gap-7 lg:flex xl:gap-9" aria-label="Main navigation">
+          {NAV_LINKS.map((link) => {
+            const active = isActive(link.href)
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative rounded-md py-1.5 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  active
+                    ? "font-semibold text-primary"
+                    : "font-medium text-[#314940] hover:text-primary"
+                )}
+              >
+                {link.label}
+                {active && (
+                  <motion.span
+                    layoutId="site-nav-active"
+                    className="absolute inset-x-0 -bottom-[7px] h-0.5 rounded-full bg-primary"
+                  />
+                )}
+              </Link>
+            )
+          })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center justify-end gap-2 lg:flex">
           {isPending ? (
-            <Skeleton className="h-9 w-28 rounded-lg" />
+            <Skeleton className="h-9 w-36 rounded-lg" />
           ) : user ? (
             <>
-              <Button render={<Link href={dashboardHref} />} nativeButton={false} size="lg" className="px-4">
+              <Button
+                render={<Link href={dashboardHref} />}
+                nativeButton={false}
+                className="h-9 rounded-md px-4 text-[13px] font-semibold shadow-none"
+              >
                 <LayoutDashboardIcon />
                 Dashboard
               </Button>
@@ -128,19 +135,23 @@ export function SiteHeader() {
                 >
                   <Avatar className="size-9 border border-border">
                     {user.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
-                    <AvatarFallback className="bg-brand-soft text-primary text-xs font-semibold">
+                    <AvatarFallback className="bg-brand-soft text-xs font-semibold text-primary">
                       {initials(user.name)}
                     </AvatarFallback>
                   </Avatar>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-60">
-                  <DropdownMenuLabel className="flex flex-col gap-0.5">
-                    <span className="truncate text-sm font-semibold text-foreground">{user.name ?? "GreenLoop user"}</span>
-                    <span className="truncate text-xs font-normal">{user.email}</span>
-                    <span className="mt-1 w-fit rounded-full bg-brand-soft px-2 py-0.5 text-[0.68rem] font-semibold text-primary">
-                      {ROLE_LABEL[user.role] ?? user.role}
-                    </span>
-                  </DropdownMenuLabel>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="flex flex-col gap-0.5">
+                      <span className="truncate text-sm font-semibold text-foreground">
+                        {user.name ?? "EcoCollect user"}
+                      </span>
+                      <span className="truncate text-xs font-normal">{user.email}</span>
+                      <span className="mt-1 w-fit rounded-full bg-brand-soft px-2 py-0.5 text-[0.68rem] font-semibold text-primary">
+                        {ROLE_LABEL[user.role] ?? user.role}
+                      </span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem render={<Link href={dashboardHref} />}>
                     <LayoutDashboardIcon /> Dashboard
@@ -159,83 +170,133 @@ export function SiteHeader() {
             </>
           ) : (
             <>
-              <Button render={<Link href="/login" />} nativeButton={false} variant="ghost" size="lg" className="px-4">
-                Sign in
+              <Button
+                render={<Link href="/login" />}
+                nativeButton={false}
+                variant="outline"
+                className="h-9 rounded-md border-primary/55 bg-transparent px-4 text-[13px] font-semibold text-primary hover:bg-brand-soft hover:text-primary"
+              >
+                Login
               </Button>
-              <Button render={<Link href="/register" />} nativeButton={false} size="lg" className="px-4">
-                Get started
-                <ArrowRightIcon />
+              <Button
+                render={<Link href="/register" />}
+                nativeButton={false}
+                className="h-9 rounded-md px-4 text-[13px] font-semibold shadow-none"
+              >
+                Register
               </Button>
             </>
           )}
         </div>
 
-        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetTrigger
-            render={
-              <Button variant="outline" size="icon" className="md:hidden" aria-label="Open menu" />
-            }
-          >
-            <MenuIcon />
-          </SheetTrigger>
-          <SheetContent side="right" className="w-80">
-            <SheetHeader>
-              <SheetTitle>
-                <Logo />
-              </SheetTitle>
-              <SheetDescription>Smart waste collection, verified at every step.</SheetDescription>
-            </SheetHeader>
-            <nav className="flex flex-col gap-1 px-4" aria-label="Mobile navigation">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive(link.href)
-                      ? "bg-brand-soft text-primary"
-                      : "text-foreground hover:bg-muted"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-            <div className="mt-auto flex flex-col gap-2 border-t p-4">
-              {user ? (
-                <>
-                  <div className="mb-1 flex items-center gap-3">
-                    <Avatar className="size-9 border border-border">
-                      {user.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
-                      <AvatarFallback className="bg-brand-soft text-primary text-xs font-semibold">
-                        {initials(user.name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{user.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{ROLE_LABEL[user.role] ?? user.role}</p>
+        <div className="flex items-center justify-end lg:hidden">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-10 rounded-lg border-[#cfdcd3] bg-white text-forest hover:bg-brand-soft hover:text-forest"
+                  aria-label="Open menu"
+                />
+              }
+            >
+              <MenuIcon className="size-5" />
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              className="w-[19.5rem] max-w-[88vw] gap-0 border-l border-[#dfe8df] bg-[#fbfcfa] p-0"
+            >
+              <SheetHeader className="border-b border-[#dfe8df] p-5 pb-4 text-left">
+                <SheetTitle>
+                  <Logo />
+                </SheetTitle>
+                <SheetDescription className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                  Doorstep waste pickup and responsible recycling.
+                </SheetDescription>
+              </SheetHeader>
+
+              <nav className="flex flex-col gap-1 p-4" aria-label="Mobile navigation">
+                {NAV_LINKS.map((link) => {
+                  const active = isActive(link.href)
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "rounded-lg px-3.5 py-2.5 text-[15px] font-medium transition-colors",
+                        active
+                          ? "bg-brand-soft font-semibold text-primary"
+                          : "text-[#314940] hover:bg-muted hover:text-forest"
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  )
+                })}
+              </nav>
+
+              <div className="mt-auto flex flex-col gap-2 border-t border-[#dfe8df] p-4">
+                {user ? (
+                  <>
+                    <div className="mb-1 flex items-center gap-3 px-1">
+                      <Avatar className="size-9 border border-border">
+                        {user.image ? <AvatarImage src={user.image} alt={user.name ?? "Profile"} /> : null}
+                        <AvatarFallback className="bg-brand-soft text-xs font-semibold text-primary">
+                          {initials(user.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{user.name ?? "EcoCollect user"}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {ROLE_LABEL[user.role] ?? user.role}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <Button render={<Link href={dashboardHref} />} nativeButton={false} onClick={() => setMobileOpen(false)}>
-                    <LayoutDashboardIcon /> Open dashboard
-                  </Button>
-                  <Button variant="outline" disabled={signingOut} onClick={handleSignOut}>
-                    <LogOutIcon /> {signingOut ? "Signing out…" : "Sign out"}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button render={<Link href="/login" />} nativeButton={false} variant="outline" onClick={() => setMobileOpen(false)}>
-                    Sign in
-                  </Button>
-                  <Button render={<Link href="/register" />} nativeButton={false} onClick={() => setMobileOpen(false)}>
-                    Get started <ArrowRightIcon />
-                  </Button>
-                </>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
+                    <Button
+                      render={<Link href={dashboardHref} />}
+                      nativeButton={false}
+                      className="h-10 rounded-md font-semibold"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <LayoutDashboardIcon /> Open dashboard
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-10 rounded-md font-semibold"
+                      disabled={signingOut}
+                      onClick={handleSignOut}
+                    >
+                      <LogOutIcon /> {signingOut ? "Signing out…" : "Sign out"}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      render={<Link href="/login" />}
+                      nativeButton={false}
+                      variant="outline"
+                      className="h-10 rounded-md border-primary/55 bg-transparent font-semibold text-primary hover:bg-brand-soft hover:text-primary"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      Login
+                    </Button>
+                    <Button
+                      render={<Link href="/register" />}
+                      nativeButton={false}
+                      className="h-10 rounded-md font-semibold shadow-none"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      Register
+                    </Button>
+                  </>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
     </header>
   )

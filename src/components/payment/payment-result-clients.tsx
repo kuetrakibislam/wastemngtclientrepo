@@ -127,7 +127,7 @@ export function PaymentSuccessClient() {
         tone="pending"
         icon={<Spinner className="size-8" />}
         title="Verifying your payment…"
-        description="Please wait while GreenLoop confirms the checkout session, amount and paid status directly with Stripe. Don't close this page."
+        description="Please wait while EcoCollect confirms the checkout session, amount and paid status directly with Stripe. Don't close this page."
       >
         <div className="flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-xs text-muted-foreground">
           <ShieldCheckIcon className="size-4 text-primary" /> Server-side verification in progress
@@ -144,7 +144,7 @@ export function PaymentSuccessClient() {
         title={errorCode === "MISSING_SESSION" ? "Checkout reference missing" : "Payment not verified"}
         description={
           error ??
-          "We could not verify this payment. If you were charged, Stripe will still be checked by GreenLoop — please contact support with your request number."
+          "We could not verify this payment. If you were charged, Stripe will still be checked by EcoCollect — please contact support with your request number."
         }
       >
         <div className="flex flex-wrap justify-center gap-2">
@@ -175,7 +175,7 @@ export function PaymentSuccessClient() {
       description={
         result.alreadyProcessed
           ? "This payment was already verified earlier — no second charge was recorded."
-          : "Stripe confirmed your payment and GreenLoop has marked your request as paid. Recycling can now begin."
+          : "Stripe confirmed your payment and EcoCollect has marked your request as paid. Recycling can now begin."
       }
     >
       <dl className="grid w-full max-w-md gap-3 rounded-2xl bg-cream p-4 text-left text-sm sm:grid-cols-2">

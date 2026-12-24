@@ -26,7 +26,7 @@ import { Card, CardContent } from "@/components/ui/card"
 export const metadata: Metadata = {
   title: "How It Works",
   description:
-    "Understand the GreenLoop pickup workflow, how the final fee is calculated, how payments are verified and how recycling is tracked.",
+    "Understand the EcoCollect pickup workflow, how the final fee is calculated, how payments are verified and how recycling is tracked.",
 }
 
 const WORKFLOW = [
@@ -40,7 +40,7 @@ const WORKFLOW = [
     status: "APPROVED",
     icon: BadgeCheckIcon,
     title: "An admin approves and assigns an operator",
-    text: "GreenLoop admins review every request. They can approve it and assign an active operator, or reject it with a reason. You and the operator both get a notification.",
+    text: "EcoCollect admins review every request. They can approve it and assign an active operator, or reject it with a reason. You and the operator both get a notification.",
   },
   {
     status: "SCHEDULED",
@@ -88,7 +88,7 @@ const FAQS = [
   {
     question: "How do payments work?",
     answer:
-      "Payments are processed by Stripe Checkout in test mode. When you click Pay now, the GreenLoop server creates a checkout session for the exact final fee stored on the request. After payment, the server independently verifies the session with Stripe: request association, customer, amount, currency and paid status. Duplicate payments are prevented by a database-level guarantee.",
+      "Payments are processed by Stripe Checkout in test mode. When you click Pay now, the EcoCollect server creates a checkout session for the exact final fee stored on the request. After payment, the server independently verifies the session with Stripe: request association, customer, amount, currency and paid status. Duplicate payments are prevented by a database-level guarantee.",
   },
   {
     question: "Can I cancel my request?",
@@ -117,7 +117,7 @@ export default function ServicesPage() {
             A transparent, seven-stage recycling workflow
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            GreenLoop is built around a strict status machine. Each stage is enforced by the
+            EcoCollect is built around a strict status machine. Each stage is enforced by the
             backend API, so customers, operators and admins always see the same source of truth.
           </p>
         </div>

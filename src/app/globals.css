@@ -62,38 +62,38 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
-  /* GreenLoop — leaf green, deep forest and warm earth */
-  --brand: oklch(0.5 0.135 152);
-  --brand-foreground: oklch(0.99 0.01 140);
-  --brand-soft: oklch(0.955 0.035 148);
-  --forest: oklch(0.275 0.055 158);
-  --forest-foreground: oklch(0.975 0.015 130);
-  --leaflight: oklch(0.86 0.11 142);
+  /* EcoCollect — fresh leaf green, deep forest and soft sage surfaces */
+  --brand: oklch(0.51 0.1 158);
+  --brand-foreground: oklch(0.99 0.008 140);
+  --brand-soft: oklch(0.955 0.026 150);
+  --forest: oklch(0.315 0.052 163);
+  --forest-foreground: oklch(0.98 0.008 130);
+  --leaflight: oklch(0.87 0.095 145);
   --earth: oklch(0.6 0.095 68);
   --earth-foreground: oklch(0.99 0.01 80);
-  --cream: oklch(0.982 0.012 118);
+  --cream: oklch(0.977 0.008 132);
   --sand: oklch(0.955 0.024 88);
 
-  --background: oklch(0.988 0.008 125);
-  --foreground: oklch(0.235 0.03 156);
+  --background: oklch(0.986 0.005 130);
+  --foreground: oklch(0.255 0.03 162);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.03 156);
+  --card-foreground: oklch(0.255 0.03 162);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.235 0.03 156);
-  --primary: oklch(0.42 0.11 154);
-  --primary-foreground: oklch(0.99 0.008 140);
-  --secondary: oklch(0.95 0.022 140);
-  --secondary-foreground: oklch(0.3 0.05 156);
-  --muted: oklch(0.955 0.012 130);
-  --muted-foreground: oklch(0.47 0.03 150);
-  --accent: oklch(0.94 0.032 145);
-  --accent-foreground: oklch(0.29 0.06 156);
+  --popover-foreground: oklch(0.255 0.03 162);
+  --primary: oklch(0.51 0.1 158);
+  --primary-foreground: oklch(0.99 0.006 140);
+  --secondary: oklch(0.95 0.02 145);
+  --secondary-foreground: oklch(0.31 0.045 160);
+  --muted: oklch(0.955 0.009 140);
+  --muted-foreground: oklch(0.48 0.026 155);
+  --accent: oklch(0.945 0.028 148);
+  --accent-foreground: oklch(0.3 0.052 160);
   --destructive: oklch(0.56 0.2 27);
-  --border: oklch(0.9 0.018 140);
-  --input: oklch(0.88 0.02 140);
-  --ring: oklch(0.56 0.12 152);
+  --border: oklch(0.905 0.014 145);
+  --input: oklch(0.885 0.016 145);
+  --ring: oklch(0.57 0.1 158);
 
   --chart-1: oklch(0.55 0.14 152);
   --chart-2: oklch(0.72 0.12 135);
@@ -101,19 +101,19 @@
   --chart-4: oklch(0.45 0.075 200);
   --chart-5: oklch(0.8 0.09 100);
 
-  --sidebar: oklch(0.975 0.014 140);
-  --sidebar-foreground: oklch(0.25 0.035 156);
-  --sidebar-primary: oklch(0.42 0.11 154);
-  --sidebar-primary-foreground: oklch(0.99 0.008 140);
-  --sidebar-accent: oklch(0.93 0.035 145);
-  --sidebar-accent-foreground: oklch(0.29 0.06 156);
-  --sidebar-border: oklch(0.9 0.018 140);
-  --sidebar-ring: oklch(0.56 0.12 152);
+  --sidebar: oklch(0.978 0.01 140);
+  --sidebar-foreground: oklch(0.26 0.032 160);
+  --sidebar-primary: oklch(0.51 0.1 158);
+  --sidebar-primary-foreground: oklch(0.99 0.006 140);
+  --sidebar-accent: oklch(0.94 0.03 148);
+  --sidebar-accent-foreground: oklch(0.3 0.052 160);
+  --sidebar-border: oklch(0.905 0.014 145);
+  --sidebar-ring: oklch(0.57 0.1 158);
 
   /* Footer stays dark forest in both themes */
-  --footer: oklch(0.235 0.045 158);
-  --footer-foreground: oklch(0.97 0.015 130);
-  --footer-muted: oklch(0.8 0.03 145);
+  --footer: oklch(0.315 0.05 163);
+  --footer-foreground: oklch(0.975 0.008 135);
+  --footer-muted: oklch(0.8 0.027 150);
 }
 
 .dark {
@@ -186,8 +186,8 @@
 @utility container-page {
   width: 100%;
   margin-inline: auto;
-  max-width: 80rem;
-  padding-inline: 1.25rem;
+  max-width: 90rem;
+  padding-inline: clamp(1.25rem, 3vw, 2rem);
 }
 
 /* Soft organic grid used behind hero sections */

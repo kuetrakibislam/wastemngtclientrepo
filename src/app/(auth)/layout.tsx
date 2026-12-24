@@ -37,7 +37,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               Smart waste collection, loop by loop.
             </h1>
             <p className="mt-4 text-forest-foreground/80">
-              Sign in to request pickups, manage assigned collections or run the GreenLoop
+              Sign in to request pickups, manage assigned collections or run the EcoCollect
               platform — depending on your role.
             </p>
           </div>

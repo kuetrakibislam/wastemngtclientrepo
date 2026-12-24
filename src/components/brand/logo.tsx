@@ -5,42 +5,46 @@ import { cn } from "@/lib/utils"
 type LogoProps = {
   href?: string
   className?: string
-  /** "light" renders light text for dark backgrounds (footer). */
+  /** "light" renders light text for dark backgrounds (footer, auth panel). */
   tone?: "default" | "light"
   compact?: boolean
 }
 
 /**
- * GreenLoop brand mark: two looping leaves inside rounded square.
+ * EcoCollect brand mark: two leaves chasing each other in a continuous loop.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30",
-        className
-      )}
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      className={cn("size-8 shrink-0 text-primary", className)}
       aria-hidden="true"
     >
-      <svg viewBox="0 0 32 32" fill="none" className="size-5">
-        <path
-          d="M25.5 6.5C17 6.5 9.5 10.6 8.2 17.4c-.8 4 1.4 7.2 5 8.1 5.9 1.4 10.9-2.5 11.6-8.6.4-3.4.7-6.9.7-10.4Z"
-          fill="currentColor"
-          opacity="0.95"
-        />
-        <path
-          d="M6.5 26c2.6-6.2 7.6-10.7 14.6-13.4"
-          stroke="var(--brand)"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-        />
-        <path
-          d="M6.2 12.2c3.9-2.7 8.1-2.9 11.6-.7 1.9 1.2 2.6 3.3 1.7 5.4-1.3 3-5.1 3.9-8.6 2-1.9-1-3.5-3.7-4.7-6.7Z"
-          fill="currentColor"
-          opacity="0.65"
-        />
-      </svg>
-    </span>
+      <path
+        d="M27.4 4.6c-8.7.1-14.7 3.4-16.4 9.1-1 3.5.8 6.6 4.2 7.1 6.1.8 10.3-2.9 11.2-8.8.3-2.4.5-4.9 1-7.4Z"
+        fill="currentColor"
+      />
+      <path
+        d="M4.6 27.4c8.7-.1 14.7-3.4 16.4-9.1 1-3.5-.8-6.6-4.2-7.1-6.1-.8-10.3 2.9-11.2 8.8-.3 2.4-.5 4.9-1 7.4Z"
+        fill="currentColor"
+        opacity="0.62"
+      />
+      <path
+        d="M10.2 21.9c2.5-3.4 5.5-6 9-8"
+        stroke="white"
+        strokeOpacity="0.5"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M21.8 10.1c-2.5 3.4-5.5 6-9 8"
+        stroke="white"
+        strokeOpacity="0.42"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
   )
 }
 
@@ -48,18 +52,26 @@ export function Logo({ href = "/", className, tone = "default", compact = false 
   return (
     <Link
       href={href}
-      className={cn("group inline-flex items-center gap-2.5 outline-none", className)}
-      aria-label="GreenLoop home"
+      className={cn(
+        "group inline-flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        className
+      )}
+      aria-label="EcoCollect home"
     >
-      <LogoMark className="transition-transform duration-300 group-hover:-rotate-6" />
+      <LogoMark
+        className={cn(
+          "transition-transform duration-300 group-hover:-rotate-6",
+          tone === "light" && "text-[#46a97c]"
+        )}
+      />
       {!compact && (
         <span
           className={cn(
-            "text-lg leading-none font-semibold tracking-tight",
-            tone === "light" ? "text-footer-foreground" : "text-foreground"
+            "text-[1.3rem] leading-none font-bold tracking-[-0.03em]",
+            tone === "light" ? "text-footer-foreground" : "text-forest"
           )}
         >
-          Green<span className="text-primary">Loop</span>
+          EcoCollect
         </span>
       )}
     </Link>
